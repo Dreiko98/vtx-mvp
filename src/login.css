@@ -1,10 +1,9 @@
-/* The complete 8:11 portrait sets the column width; it is never enlarged to cover a landscape box. */
+/* Cap the photo column at the portrait ratio so filling it cannot crop the top. */
 .interactive-login{display:grid;grid-template-columns:min(48vw,72.727svh) minmax(0,1fr);min-height:100svh;background:var(--cream)}
-.login-visual{display:flex;align-items:center;min-height:100svh;min-width:0;background:var(--cream)}
-.login-visual-photos{position:relative;width:100%;aspect-ratio:8/11;overflow:hidden;-webkit-mask-image:linear-gradient(to right,#000 0%,#000 87%,transparent 100%);mask-image:linear-gradient(to right,#000 0%,#000 87%,transparent 100%)}
-.login-visual-photos>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;opacity:0;transition:opacity 500ms ease;user-select:none}
+.login-visual{position:relative;display:flex;align-items:stretch;min-height:100svh;min-width:0;background:#202720;overflow:hidden}
+.login-visual-photos{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+.login-visual-photos>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:44% top;opacity:0;transition:opacity 500ms ease;user-select:none}
 .login-visual-photos>img.is-visible{opacity:1}
-.login-visual-photos:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,var(--cream),transparent 28px,transparent calc(100% - 28px),var(--cream))}
 .interactive-login .login-main{display:flex;align-items:center;justify-content:center;min-width:0;padding:48px 56px}
 .interactive-login .login-form{width:100%;max-width:400px;margin:0;padding:0;animation:none}
 .login-brand-row{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:44px}
