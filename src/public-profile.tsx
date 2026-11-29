@@ -1,0 +1,30 @@
+import {MapPin,Link as LinkIcon} from 'lucide-react';
+import type {Person} from './domain';
+import {Fold,Monogram,TextPreview,number} from './ui';
+
+export function PublicProfile({person,compact=false}:{person:Person;compact?:boolean}){
+ const p=person.profile,athlete=person.role==='athlete';
+ return <div className={'public-profile simple-profile '+(compact?'compact':'')} data-profile>
+  <div className="profile-identity"><Monogram name={person.name} round={athlete}/><div><h2>{person.name}</h2><p>{athlete?p.sports.join(' · '):p.sector}</p><p className="location"><MapPin size={15}/>{p.location}, {p.region}{athlete&&` · ${p.level}`}</p></div></div>
+  <TextPreview text={p.bio}/>
+  <div className="profile-sections">
+   {athlete&&<Fold title={`Race results (${p.competitions.length})`}>
+    {p.competitions.map((c,i)=><div className="race-row" key={i}><span className="race-year">{c.year}</span><div><strong>{c.name}</strong><p>{c.result}</p>{c.url&&<a href={c.url} target="_blank" rel="noreferrer" className="text-link">Source</a>}</div></div>)}
+   </Fold>}
+   <Fold title={`Partnership experience (${p.experience.length})`}>
+    {p.experience.map((s,i)=><div className="experience-row" key={i}><h3>{s.name}</h3><p>{s.role} · {s.period}</p><TextPreview text={s.description}/></div>)}
+    {!p.experience.length&&<p className="muted">No experience listed.</p>}
+   </Fold>
+   <Fold title={`Socials & audience (${p.socials.length})`}>
+    {p.socials.map((s,i)=><div className="social-row" key={i}><div><strong>{s.network}</strong><p>{s.handle}</p>{s.url&&<a href={s.url} target="_blank" rel="noreferrer" className="text-link">Profile link</a>}</div><div><strong>{number(s.followers)}</strong>{s.engagement>0&&<small>{s.engagement.toFixed(1)}% engagement</small>}</div></div>)}
+    <TextPreview text={p.audience}/><p className="caption">Declared demo figures. No networks are connected.</p>
+   </Fold>
+   <Fold title="Partnership preferences">
+    <p>{p.lookingFor.join(' · ')}</p><p>{p.availability}</p><h3>Values</h3><div className="tags">{p.values.map(v=><span key={v}>{v}</span>)}</div>
+    {!athlete&&<p>Team: {p.teamSize||'Independent'} · Sports: {p.sports.join(' · ')}</p>}
+   </Fold>
+   {athlete&&<Fold title="Training & VTX Index"><TextPreview text={p.training||'No training data declared.'}/><p className="caption">Training data is entered manually. Strava and Garmin are not connected.</p><h3>VTX Index</h3><p>Pending evaluation. Separate from rule-based offer fit.</p></Fold>}
+   <Fold title="Contact"><p>{p.contact}</p>{p.website&&<a className="text-link" href={p.website} target="_blank" rel="noreferrer"><LinkIcon size={14}/> Website</a>}</Fold>
+  </div>
+ </div>;
+}
