@@ -1,38 +1,78 @@
-/* Cap the photo column at the portrait ratio so filling it cannot crop the top. */
-.interactive-login{display:grid;grid-template-columns:min(48vw,72.727svh) minmax(0,1fr);min-height:100svh;background:var(--cream)}
-.login-visual{position:relative;display:flex;align-items:stretch;min-height:100svh;min-width:0;background:#202720;overflow:hidden}
-.login-visual-photos{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
-.login-visual-photos>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:44% top;opacity:0;transition:opacity 500ms ease;user-select:none}
-.login-visual-photos>img.is-visible{opacity:1}
-.interactive-login .login-main{display:flex;align-items:center;justify-content:center;min-width:0;padding:48px 56px}
-.interactive-login .login-form{width:100%;max-width:400px;margin:0;padding:0;animation:none}
-.login-brand-row{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:44px}
-.login-brand-row>a{display:inline-flex}
-.login-brand-row .logo{font-size:2.3rem}
-.login-brand-row .logo img{height:1.95rem}
-.login-brand-row .logo-label{font-size:.68rem}
-.login-brand-row .demo-tag{background:none;padding:0;border:0;font-size:.78rem;color:#777b6e;letter-spacing:0;font-weight:400}
-.interactive-login .login-form>h1{margin:0 0 24px;font-size:2.1rem;font-weight:700;line-height:1.2;letter-spacing:-.02em;text-transform:none}
-.interactive-login .login-role-switch{position:relative;isolation:isolate;padding:4px;margin:0 0 27px;background:#eae9e0;overflow:hidden}
-.login-role-switch:before{content:'';position:absolute;left:4px;top:4px;bottom:4px;width:calc(50% - 6px);background:#fffefb;border-radius:2px;border-bottom:2px solid #da291c;transform:translateX(0);transition:transform 300ms cubic-bezier(.22,.68,.3,1)}
-.login-role-switch[data-role=brand]:before{transform:translateX(calc(100% + 4px))}
-.interactive-login .login-role-switch>button{position:relative;z-index:1;min-height:42px;background:transparent;box-shadow:none;transition:color 180ms ease}
-.interactive-login .login-role-switch>button.selected{background:transparent;box-shadow:none;color:#222}
-.interactive-login .login-form .form{margin-top:0}
-.interactive-login .login-form .field{margin-bottom:22px}
-.interactive-login .field>label{font-weight:600}
-.login-password{position:relative}
-.login-password input{padding-right:48px}
-.login-password .icon-button{position:absolute;top:50%;right:5px;transform:translateY(-50%);color:#73766b}
-.interactive-login .login-form .form-actions{margin-top:25px}
-.interactive-login .login-form .form-actions>.button{width:100%;min-height:47px}
-.interactive-login .button.primary{transition:background 180ms ease,transform 180ms ease}
-.interactive-login .button.primary:active{transform:translateY(1px)}
-.interactive-login .login-form>.caption{margin-top:12px;font-size:.8rem}
-.interactive-login .login-demo-details{margin-top:22px;font-size:.86rem}
-@media(min-width:1600px){.interactive-login .login-main{padding-left:70px;padding-right:70px}}
-@media(max-width:1050px){.interactive-login{grid-template-columns:min(44vw,72.727svh) minmax(0,1fr)}.interactive-login .login-main{padding-left:32px;padding-right:32px}.login-brand-row{margin-bottom:35px}}
-/* Avoid cropping a portrait into a short banner on phones: give the space to the form. */
-@media(max-width:760px){.interactive-login{display:flex;min-height:100svh;flex-direction:column}.login-visual{display:none}.interactive-login .login-main{min-height:100svh;width:100%;padding:35px 24px;flex:1}.interactive-login .login-form{margin:0;max-width:400px;padding:0}.login-brand-row{margin-bottom:40px}.interactive-login .login-form>h1{font-size:2rem}}
-@media(max-width:400px){.interactive-login .login-main{padding:28px 20px}.login-brand-row{margin-bottom:32px}.login-brand-row .logo{font-size:2.1rem}.login-brand-row .logo img{height:1.75rem}}
-@media(prefers-reduced-motion:reduce){.login-visual-photos>img,.login-role-switch:before,.interactive-login .button.primary{transition:none!important}.interactive-login .button.primary:active{transform:none}}
+/* Reference-led entry: two photographic role choices, then a split login.
+   The light treatment covers the photograph; there are no edge masks or frames. */
+.role-gate,.reference-login{background:#f7f5ef;color:#222;min-height:100svh}
+.role-gate{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));isolation:isolate}
+.gate-header{position:absolute;z-index:5;top:25px;left:40px;right:40px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.gate-header>a{pointer-events:auto;display:inline-flex}
+.gate-header .logo,.entry-header .logo{font-size:1.9rem;letter-spacing:-.04em}
+.gate-header .logo img,.entry-header .logo img{height:1.6rem}
+.gate-header .logo-label,.entry-header .logo-label{display:none}
+.gate-header>span{font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:#74756d}
+.gate-panel{display:block;position:relative;min-height:100svh;overflow:hidden;isolation:isolate;outline-offset:-5px}
+.gate-panel+.gate-panel{border-left:1px solid #d6d4ca}
+.entry-photos{position:absolute;inset:0;overflow:hidden;z-index:-2;background:#303931}
+.entry-photos>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:44% top;opacity:0;transition:opacity 500ms ease,transform 700ms ease;user-select:none}
+.entry-photos>img.is-visible{opacity:1}
+.gate-brand .entry-photos>img{object-position:center 52%}
+.entry-veil{position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(to bottom,rgba(247,245,239,.17) 0%,rgba(247,245,239,.30) 30%,rgba(247,245,239,.68) 64%,#f7f5ef 100%)}
+.gate-panel-content{position:absolute;left:48px;right:48px;bottom:58px}
+.gate-role-label{display:block;font-size:.76rem;letter-spacing:.13em;text-transform:uppercase;color:#da291c;margin-bottom:20px}
+.gate-title-row{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.gate-title-row h2{font-size:clamp(4.5rem,7.3vw,9rem);font-weight:900;text-transform:uppercase;line-height:.9;letter-spacing:-.035em;margin:0 0 18px}
+.gate-enter{width:56px;height:56px;border:1px solid #b9b9ae;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:600;flex-shrink:0;transition:background 220ms ease,color 220ms ease,border-color 220ms ease}
+.gate-panel-content>p{font-size:1.05rem;line-height:1.6;max-width:370px;color:#74746c;margin:0}
+.gate-panel:hover .gate-enter,.gate-panel:focus-visible .gate-enter{background:#da291c;border-color:#da291c;color:#fff}
+.gate-panel:hover .entry-photos>img.is-visible{transform:scale(1.015)}
+.gate-prompt{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:4;background:#f7f5efeb;border:1px solid #deddd3;border-radius:30px;padding:11px 19px;font-size:.78rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;white-space:nowrap}
+.reference-login{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+.entry-scene{position:relative;isolation:isolate;min-height:100svh;overflow:hidden}
+.entry-scene[data-role=brand] .entry-photos>img{object-position:center 52%}
+.entry-scene .entry-veil{background:linear-gradient(to bottom,rgba(247,245,239,.20) 0%,rgba(247,245,239,.28) 30%,rgba(247,245,239,.65) 65%,#f7f5ef 100%)}
+.entry-caption{position:absolute;left:48px;right:40px;bottom:48px}
+.entry-caption>span{display:block;color:#da291c;font-size:.74rem;text-transform:uppercase;letter-spacing:.12em;margin-bottom:22px}
+.entry-caption>h2{font-size:clamp(2.3rem,2.65vw,3.3rem);font-weight:900;text-transform:uppercase;line-height:1;letter-spacing:-.02em;max-width:520px;margin:0}
+.entry-main{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:100svh;padding:115px 48px 80px}
+.entry-header{position:absolute;top:28px;left:54px;right:54px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.entry-header>a{display:inline-flex}
+.entry-back{padding:8px 0 8px 12px;color:#73756a;font-size:.86rem;border:0;background:none}
+.entry-back:hover{color:#222;text-decoration:underline}
+.entry-form{width:100%;max-width:384px;animation:entry-appear 350ms ease both}
+.entry-form>h1{font-size:2.7rem;font-weight:900;line-height:1;text-transform:uppercase;letter-spacing:-.02em;margin:0 0 12px;outline:0}
+.entry-form-description{font-size:.94rem;line-height:1.5;color:#7b7c72;margin:0}
+.entry-form .form{margin-top:34px}
+.entry-form .field{font-size:.9rem;margin-bottom:23px}
+.entry-form .field>span,.entry-form .field>label{font-weight:400}
+.entry-form input,.entry-form select{background:#eeede6;border:1px solid #d9d7cd;border-radius:6px;min-height:44px;font-size:.9rem;padding:11px 12px;box-shadow:0 1px 2px #242a1d08}
+.entry-form .form-actions{margin-top:22px}
+.entry-form .form-actions>.button{width:100%;min-height:47px;background:#da291c;border-color:#da291c;color:white;font-size:.94rem;font-weight:700;text-transform:uppercase;letter-spacing:.015em;border-radius:6px}
+.entry-form .form-actions>.button:hover{background:#bc2519}
+.entry-role-switch{position:relative;isolation:isolate;overflow:hidden;background:#eeede6;border:1px solid #e0ded4;border-radius:8px;padding:4px;margin:0 0 34px;display:flex;gap:4px}
+.entry-role-switch:before{content:'';position:absolute;left:4px;top:4px;bottom:4px;width:calc(50% - 6px);background:#f9f8f3;border-radius:5px;transform:translateX(0);transition:transform 300ms cubic-bezier(.22,.68,.3,1)}
+.entry-role-switch[data-role=brand]:before{transform:translateX(calc(100% + 4px))}
+.entry-role-switch>button{position:relative;z-index:1;flex:1;min-height:36px;padding:8px 12px;border:0;background:transparent;color:#7a7b70;border-radius:5px;font-size:.9rem;font-weight:400;box-shadow:none}
+.entry-role-switch>button.selected{background:transparent;box-shadow:none;color:#222;font-weight:600}
+.entry-password{position:relative}
+.entry-password input{padding-right:48px}
+.entry-password .icon-button{position:absolute;top:50%;right:5px;transform:translateY(-50%);color:#77796f}
+.entry-demo{font-size:.82rem;color:#85867b;margin-top:25px;padding:15px 0;border-top:1px dashed #dddacf}
+.entry-demo>summary{cursor:pointer;width:max-content}
+.entry-demo>p{font-size:.85rem;line-height:1.5;margin:15px 0}
+.entry-demo .field{margin-top:18px;margin-bottom:0}
+@keyframes entry-appear{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:translateX(0)}}
+@media(min-width:1800px){.gate-panel-content{bottom:60px}.entry-main{padding-left:70px;padding-right:70px}}
+@media(max-width:1100px){.gate-panel-content{left:32px;right:32px;bottom:38px}.gate-title-row h2{font-size:clamp(4rem,8vw,6.5rem)}.gate-panel-content>p{font-size:.98rem;max-width:300px}.gate-enter{width:45px;height:45px;font-size:.72rem}.gate-header{left:32px;right:32px}.entry-main{padding:105px 34px 55px}.entry-header{left:34px;right:34px}.entry-caption{left:32px;bottom:40px}.entry-caption>h2{font-size:2.4rem}}
+@media(max-width:760px){
+ .role-gate{grid-template-columns:1fr;grid-template-rows:repeat(2,minmax(340px,50svh))}
+ .gate-panel{min-height:0}.gate-panel+.gate-panel{border-left:0;border-top:1px solid #d6d4ca}
+ .gate-header{left:22px;right:22px;top:20px}.gate-header .logo{font-size:1.6rem}.gate-header .logo img{height:1.35rem}.gate-header>span{font-size:.59rem}
+ .gate-panel-content{left:24px;right:24px;bottom:27px}.gate-role-label{font-size:.68rem;margin-bottom:12px}
+ .gate-title-row h2{font-size:4.5rem;margin-bottom:12px}.gate-panel-content>p{font-size:.93rem;max-width:280px;line-height:1.5}
+ .gate-prompt{font-size:.68rem;padding:9px 15px}.gate-enter{width:44px;height:44px}
+ .entry-photos>img{object-position:44% top}.gate-brand .entry-photos>img{object-position:center 55%}
+ .entry-veil{background:linear-gradient(to bottom,rgba(247,245,239,.12),rgba(247,245,239,.35) 35%,rgba(247,245,239,.88) 78%,#f7f5ef 100%)}
+ .reference-login{display:block}.entry-scene{display:none}.entry-main{min-height:100svh;padding:110px 25px 45px}
+ .entry-header{top:24px;left:25px;right:25px}.entry-header .logo{font-size:1.75rem}.entry-header .logo img{height:1.45rem}
+ .entry-form{max-width:400px}.entry-form>h1{font-size:2.4rem}.entry-role-switch{margin-bottom:28px}
+}
+@media(max-width:400px){.gate-title-row h2{font-size:4rem}.entry-main{padding-left:22px;padding-right:22px}.entry-header{left:22px;right:22px}.entry-form .field{margin-bottom:20px}}
+@media(prefers-reduced-motion:reduce){.entry-photos>img,.gate-enter,.entry-role-switch:before{transition:none!important}.gate-panel:hover .entry-photos>img.is-visible{transform:none}.entry-form{animation:none!important}}
