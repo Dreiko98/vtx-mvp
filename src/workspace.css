@@ -488,3 +488,61 @@ h2{font-weight:700;letter-spacing:-.01em}h3{font-weight:700}
  .product-shell .overview-ledger strong{font-size:1.5rem}
 }
 @media print{.product-topbar,.product-section-nav,.profile-action-panel{display:none!important}.product-shell .page{padding:0}.product-shell .profile-page>.simple-profile{border:0;padding:0}.profile-panel{display:block}}
+
+/* VTX palette: charcoal navigation, warm surfaces and restrained red accents. */
+.product-shell{--cream:#f2efe6;--surface:#e7e1d2;--line:#d9d2c2;background:var(--cream)}
+.product-topbar{background:#252823;border-bottom-color:#373b32;color:#f8f5eb}
+.product-topbar .logo{color:#f8f5eb}
+.product-primary>a{color:#d4d5c9}
+.product-primary>a:hover,.product-primary>a.current{color:#fffaf0}
+.product-primary>a.current{border-bottom-color:#ef6251}
+.product-topbar .demo-disclosure>summary{color:#e0e0d2;border-color:#606457}
+.product-topbar .demo-disclosure[open]>summary{background:#3c4135;color:#fff}
+.product-topbar .demo-disclosure>p,.product-topbar .account-menu-content{color:#292e24;background:#f6f2e8;border-color:#cec8b8}
+.product-topbar .account-menu-content>a:hover,.product-topbar .account-menu-content>button:hover{background:#e7e1d2}
+.product-topbar .account-menu>summary{color:#f4f2e8}
+.product-topbar .account-menu .monogram{background:#484e3e;border-color:#626954;color:#fbf7ec}
+.product-section-nav{background:#e7e1d2;border-bottom-color:#cec5b2}
+.product-section-nav>a{color:#5d604f}
+.product-section-nav>a.active{color:#a3291e;border-bottom-color:#b93223}
+.product-shell .overview-ledger{background:#e5ddc9;border-color:#d3c6aa}
+.product-shell .overview-ledger>a{border-right-color:#cfc2a8}
+.product-shell .overview-ledger span{color:#565b48}
+.product-shell .overview-ledger strong{color:#a52d20}
+.product-shell .working-aside{background:#e8e3d5;border:1px solid #d8d0bf;border-radius:4px;padding:23px}
+.product-shell .working-aside .fold{border-bottom-color:#cfc7b6}
+.product-shell .work-heading{border-bottom-color:#cbc3b1}
+.product-shell .work-item .date-tile{background:#dfd5bd;color:#675c45}
+.product-shell .work-item .date-tile b{color:#9d3022}
+.product-shell .profile-directory,.product-shell .offer-card,.product-shell .deal-card,.product-shell table,.product-shell .profile-page>.simple-profile{background:#faf7ee;border-color:#d9d0bc}
+.product-shell .directory-columns{background:#e7e1d2;margin:0 -22px;padding-left:22px;padding-right:22px;border-bottom-color:#d1c7b1;color:#5e6251}
+.product-shell .directory-person{border-top-color:#dfd6c3}
+.product-shell .directory-person:hover{background:#eee8da}
+.product-shell .offer-main>.monogram,.product-shell .deal-header>.monogram{background:#e3ddca;border-color:#cec4ad;color:#62543a}
+.product-shell .offer-card.expanded,.product-shell .deal-card.expanded{border-color:#bf8f76}
+.product-shell .offer-card.expanded .offer-main,.product-shell .deal-card.expanded .deal-header{border-bottom:2px solid #c94a35}
+.product-shell .fit-selector{background:#e1e6d7;border-color:#c8d0bb}
+.product-shell .marketplace-sports>button{background:#e9e3d4;border-color:#d5cbb6;color:#555d46}
+.product-shell .marketplace-sports>button.active{background:#424b37;border-color:#424b37;color:#fff9ed}
+.product-shell .marketplace-sports>button:hover:not(.active){background:#ddd3be}
+.product-shell table th{background:#e4decc;color:#505943;border-bottom-color:#cfc4ac}
+.product-shell .message-list{background:#e5dfcf}
+.product-shell .conversation-row.active{background:#f7f1e3;border-bottom-color:#d4c7ae}
+.product-shell .chat{background:#faf7ef}
+.product-shell .chat>header{background:#eae3d3}
+.product-shell .chat-context{background:#e1e6d7;color:#505c43}
+.product-shell .message.mine p{background:#e8c9bb;color:#592d21}
+.product-shell .message.theirs p{background:#e5e7da;color:#35412c}
+.product-shell .chat-compose,.product-shell .chat-footnote{background:#f0e9db}
+.product-shell .report-totals{background:#e5ddc9;border-color:#d3c6aa}
+.product-shell .report-totals .stat>strong{color:#a52d20}
+.product-shell .tabs>button.active{color:#a3291e;border-bottom-color:#b93223}
+.product-shell .tabs>button>span{background:#ded4bd;color:#5d5847}
+.product-shell .kanban-column{background:#e7e1d2;border-color:#d4c8b1}
+.product-shell .kanban-card{background:#faf7ee;border-color:#d5c8ae}
+.product-shell .badge.active,.product-shell .badge.accepted,.product-shell .badge.approved,.product-shell .badge.published{background:#dce6ce;color:#34532b}
+.product-shell .badge.negotiating,.product-shell .badge.proposed,.product-shell .badge.pending{background:#efdcb2;color:#795114}
+.product-shell .badge.reviewing,.product-shell .badge.shortlisted,.product-shell .badge.submitted{background:#d9e2e0;color:#365954}
+.profile-action-panel{background:#ece6d7;border-color:#d2c5ac;border-top:3px solid #c23b29}
+@media(max-width:760px){.product-shell .working-aside{padding:20px}.product-shell .directory-columns{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}}
+@media print{.product-shell,.product-shell .profile-page>.simple-profile{background:#fff}}
