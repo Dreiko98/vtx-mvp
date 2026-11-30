@@ -490,7 +490,7 @@ h2{font-weight:700;letter-spacing:-.01em}h3{font-weight:700}
 @media print{.product-topbar,.product-section-nav,.profile-action-panel{display:none!important}.product-shell .page{padding:0}.product-shell .profile-page>.simple-profile{border:0;padding:0}.profile-panel{display:block}}
 
 /* VTX palette: charcoal navigation, warm surfaces and restrained red accents. */
-.product-shell{--cream:#f2efe6;--surface:#e7e1d2;--line:#d9d2c2;background:var(--cream)}
+.product-shell{--cream:#f2efe6;--surface:#e7e1d2;--line:#d9d2c2;--red:#b93223;background:var(--cream)}
 .product-topbar{background:#252823;border-bottom-color:#373b32;color:#f8f5eb}
 .product-topbar .logo{color:#f8f5eb}
 .product-primary>a{color:#d4d5c9}
