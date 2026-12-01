@@ -1,6 +1,6 @@
 import {useState,type ReactNode,type FormEvent} from 'react';
 import {X,Check,ChevronDown,LoaderCircle} from 'lucide-react';
-import {statusLabels,type Match} from './domain';
+import {statusLabels,deliverableLabels,type Match} from './domain';
 export const money=(n:number)=>new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(n);
 export const number=(n:number)=>new Intl.NumberFormat('en-GB').format(n);
 export const day=(v:string)=>v?new Date(v.length===10?v+'T12:00:00':v).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'—';
@@ -8,7 +8,7 @@ export function Logo(){return <span className="logo"><span>VT</span><img src="/a
 export function Monogram({name,round=false}:{name:string;round?:boolean}){return <span aria-hidden="true" className={'monogram '+(round?'round':'')}>{name.split(' ').slice(0,2).map(n=>n[0]).join('')}</span>;}
 export function Badge({status}:{status:string}){return <span className={'badge '+status}>{statusLabels[status]||status}</span>;}
 export function Score({score}:{score:number}){return <span className={'score '+(score>=80?'high':score>=60?'mid':'low')}>{score}<small>%</small></span>;}
-export function MatchBreakdown({match}:{match:Match}){return <Fold title="How offer fit is calculated"><div className="match-breakdown"><div className="row"><h3>Offer fit</h3><Score score={match.score}/></div>{match.factors.map(f=><div key={f.label} className="factor"><div className="row"><strong>{f.label}</strong><span>{f.points}/{f.maximum}</span></div><div className="bar"><i style={{width:`${100*f.points/f.maximum}%`}}/></div><p>{f.reason}</p></div>)}<p className="caption">{match.source}</p></div></Fold>;}
+export function MatchBreakdown({match}:{match:Match}){return <section className="fit-explanation"><div className="row"><h4>Offer fit for this opportunity</h4><Score score={match.score}/></div><ul>{match.factors.slice(0,2).map(f=><li key={f.label}>{f.reason}</li>)}</ul><Fold title="How offer fit is calculated"><div className="match-breakdown"><div className="row"><h3>Offer fit</h3><Score score={match.score}/></div>{match.factors.map(f=><div key={f.label} className="factor"><div className="row"><strong>{f.label}</strong><span>{f.points}/{f.maximum}</span></div><div className="bar"><i style={{width:`${100*f.points/f.maximum}%`}}/></div><p>{f.reason}</p></div>)}<p className="caption">{match.source}</p></div></Fold></section>;}
 export function Header({title,description,action,summary=false}:{eyebrow?:string;title:ReactNode;description?:string;action?:ReactNode;summary?:boolean}){return <header className="page-header"><div><h1>{title}</h1>{summary&&description&&<p className="lede">{description}</p>}</div>{action&&<div className="header-action">{action}</div>}</header>;}
 export function TextPreview({text,limit=180}:{text:string;limit?:number}){const [expanded,setExpanded]=useState(false);const lengthy=text.length>limit;return <div className="text-preview"><p className="pre-line">{lengthy&&!expanded?text.slice(0,limit).trimEnd()+'…':text}</p>{lengthy&&<button className="text-link" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)} type="button">{expanded?'Show less':'Read more'}</button>}</div>;}
 export function Card({title,children,action,className=''}:{title?:ReactNode;children:ReactNode;action?:ReactNode;className?:string}){return <section className={'card '+className}>{title&&<div className="section-heading"><h2>{title}</h2>{action}</div>}{children}</section>;}
@@ -25,3 +25,5 @@ export function ActionForm({onSubmit,children,label='Save changes',className='',
 }
 export function Fold({title,children,open=false}:{title:ReactNode;children:ReactNode;open?:boolean}){return <details className="fold" open={open||undefined}><summary>{title}<ChevronDown size={18}/></summary><div className="fold-content">{children}</div></details>;}
 export function FilterBar({search,children,count=0,onReset}:{search:ReactNode;children:ReactNode;count?:number;onReset:()=>void}){return <div className="simple-toolbar">{search}<details className="filter-drawer"><summary>Filters{count>0&&<span className="filter-count">{count}</span>}<ChevronDown size={16}/></summary><div className="filter-options">{children}{count>0&&<button className="text-link" onClick={onReset}>Clear filters</button>}</div></details></div>;}
+
+export function DeliverableBadge({status}:{status:string}){return <span className={'badge '+status}>{deliverableLabels[status]||status}</span>;}

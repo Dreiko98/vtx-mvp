@@ -13,7 +13,8 @@
     "db:migrate": "tsx server/cli.ts migrate",
     "db:seed": "tsx server/cli.ts seed",
     "db:enrich": "tsx server/cli.ts enrich",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsx --test tests/*.test.ts",
+    "db:demo-index": "tsx server/cli.ts demo-index"
   },
   "dependencies": {
     "express": "^5.1.0",

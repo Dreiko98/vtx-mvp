@@ -6,6 +6,7 @@ import {VtxIndex,indexDimensions} from '../src/vtx-index.tsx';
 import {openDatabase,one} from '../server/db.ts';
 import {seed} from '../server/seed.ts';
 import {compatibility} from '../src/domain.ts';
+import {demoIndex,seedDemoIndex} from '../server/demo-index.ts';
 
 test('shared VTX Index labels use the correct metric and keep offer fit separate',()=>{
  const db=openDatabase(':memory:');
@@ -20,5 +21,20 @@ test('shared VTX Index labels use the correct metric and keep offer fit separate
   assert.match(html,/API = Athletic Performance \(Competition\)/);
   assert.match(html,/Offer fit is calculated separately/);
   assert.equal(compatibility(p,{sport:p.sports[0],region:p.region,values:p.values,type:p.lookingFor[0]}).score,100);
+ }finally{db.close();}
+});
+
+test('only three explicitly synthetic identities receive curated scores; other users stay pending',()=>{
+ const db=openDatabase(':memory:');
+ try{
+  seed(db);assert.equal(seedDemoIndex(db),0);
+  const evaluations=['lucia','marta','iker'].map(slug=>demoIndex(db,`athlete-${slug}`)!);
+  assert.deepEqual(evaluations.map(e=>e.score),[84,77,80]);assert.equal(new Set(evaluations.map(e=>JSON.stringify(e.dimensions))).size,3);
+  assert.equal(demoIndex(db,'athlete-sofia'),undefined);
+  const profile=JSON.parse(one(db,"SELECT profile FROM users WHERE id='athlete-lucia'")!.profile);
+  const html=renderToStaticMarkup(createElement(VtxIndex,{profile,evaluation:evaluations[0]}));
+  assert.match(html,/84\/100/);assert.match(html,/TPI.*90\/100/);assert.match(html,/API.*82\/100/);assert.match(html,/SPI.*74\/100/);assert.match(html,/Synthetic example/);assert.match(html,/not.*official VTX formula/);
+  db.prepare("UPDATE users SET email='lucia@example.com' WHERE id='athlete-lucia'").run();
+  assert.equal(demoIndex(db,'athlete-lucia'),undefined,'A non-demo account must not inherit fixture scores');
  }finally{db.close();}
 });

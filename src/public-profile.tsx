@@ -7,7 +7,7 @@ export function PublicProfile({person,compact=false}:{person:Person;compact?:boo
  const p=person.profile,athlete=person.role==='athlete';
  return <div className={'public-profile simple-profile '+(compact?'compact':'')} data-profile>
   <div className="profile-identity"><Monogram name={person.name} round={athlete}/><div><h2>{person.name}</h2><p>{athlete?p.sports.join(' · '):p.sector}</p><p className="location"><MapPin size={15}/>{p.location}, {p.region}{athlete&&` · ${p.level}`}</p></div></div>
-  {athlete&&<VtxIndex profile={p}/>}
+  {athlete&&<VtxIndex profile={p} evaluation={person.index}/>}
   <TextPreview text={p.bio}/>
   <div className="profile-sections">
    {athlete&&<Fold title={`Race results (${p.competitions.length})`}>

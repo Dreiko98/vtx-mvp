@@ -4,12 +4,12 @@ import multer from 'multer';
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { all, hashToken, id, one, run, transaction, verifyPassword, type DB } from './db.ts';
+import {demoIndex} from './demo-index.ts';
 import { compatibility, date, offerSchema, profileSchema, url } from '../src/domain.ts';
 
 class HttpError extends Error {constructor(public status:number,message:string){super(message);}}
 function check(condition:unknown,status:number,message:string):asserts condition{if(!condition)throw new HttpError(status,message);}
 const json=(v:string)=>JSON.parse(v);
-const person=(row:Record<string,any>)=>({id:row.id,name:row.name,role:row.role,profile:json(row.profile)});
 const today=()=>new Date().toISOString().slice(0,10);
 type AuthRequest=Request & {user:Record<string,any>;session:Record<string,any>};
 const short=z.string().trim().min(1).max(300);
@@ -19,6 +19,7 @@ const collaborationSchema=z.object({startDate:date,endDate:date,terms:long,revie
 const taskSchema=z.object({title:short,description:long,due:date,status:z.enum(['pending','submitted','changes_requested','approved']).default('pending'),evidenceUrl:url.default(''),note:z.string().trim().max(2000).default('')}).refine(v=>!['submitted','approved'].includes(v.status)||!!v.evidenceUrl,'Add evidence before marking a deliverable completed or submitted');
 
 export function createApp(db:DB,options:{origin?:string;secureCookie?:boolean}={}){
+ const person=(row:Record<string,any>)=>({id:row.id,name:row.name,role:row.role,profile:json(row.profile),index:row.role==='athlete'?demoIndex(db,row.id):undefined});
  const app=express(); const origin=options.origin||'http://127.0.0.1:3000';
  app.disable('x-powered-by');
  app.use(helmet({contentSecurityPolicy:false}));
@@ -135,7 +136,7 @@ export function createApp(db:DB,options:{origin?:string;secureCookie?:boolean}={
   const a=application(req,String(req.params.id));
   const offer=one(db,'SELECT * FROM offers WHERE id=?',a.offer_id)!;
   const {budget:omittedBudget,offer_deliverables:omittedDeliverables,...safe}=a;
-  res.json({...safe,athlete_profile:json(a.athlete_profile),brand_profile:json(a.brand_profile),
+  res.json({...safe,athleteIndex:demoIndex(db,a.athlete_id),athlete_profile:json(a.athlete_profile),brand_profile:json(a.brand_profile),
    offerFit:compatibility(json(a.athlete_profile),{sport:offer.sport,region:offer.region,values:json(offer.values_json),type:offer.type}),
    events:all(db,'SELECT e.id,e.status,e.created_at,u.name AS actor_name FROM application_events e JOIN users u ON u.id=e.actor_id WHERE application_id=? ORDER BY e.created_at,e.rowid',a.id),
    sponsorshipId:one(db,'SELECT id FROM sponsorships WHERE application_id=?',a.id)?.id});
@@ -230,9 +231,9 @@ export function createApp(db:DB,options:{origin?:string;secureCookie?:boolean}={
   res.set({'Content-Type':'application/pdf','Content-Disposition':`attachment; filename="${c.filename}"`,'Content-Security-Policy':"default-src 'none'; sandbox"});res.send(Buffer.from(c.document));
  });
  route('post','/api/sponsorships/:id/results',(req,res)=>{
-  const s=sponsorship(req,String(req.params.id));role(req,'brand');const d=z.object({date,reach:z.number().int().min(0).max(1e10),engagements:z.number().int().min(0).max(1e10),sales:money,cost:money,source:short,note:z.string().trim().max(2000)}).parse(req.body);
+  const s=sponsorship(req,String(req.params.id));role(req,'brand');const d=z.object({date,reach:z.number().int().min(0).max(1e10),engagements:z.number().int().min(0).max(1e10),sales:money,cost:money,source:short,note:z.string().trim().max(2000),isDemo:z.boolean().default(false)}).parse(req.body);
   check(d.date<=today(),422,'Results cannot be dated in the future.');check(!one(db,'SELECT id FROM results WHERE sponsorship_id=? AND date=?',s.id,d.date),409,'A report already exists for that date. Use a different reporting period to avoid double counting.');
-  const rid=id();run(db,'INSERT INTO results(id,sponsorship_id,author_id,date,reach,engagements,sales,cost,source,note) VALUES (?,?,?,?,?,?,?,?,?,?)',rid,s.id,req.user.id,d.date,d.reach,d.engagements,d.sales,d.cost,d.source,d.note);res.status(201).json({id:rid});
+  const rid=id();run(db,'INSERT INTO results(id,sponsorship_id,author_id,date,reach,engagements,sales,cost,source,note,is_demo) VALUES (?,?,?,?,?,?,?,?,?,?,?)',rid,s.id,req.user.id,d.date,d.reach,d.engagements,d.sales,d.cost,d.source,d.note,Number(d.isDemo));res.status(201).json({id:rid});
  });
  route('get','/api/dashboard',(req,res)=>{
   const isBrand=req.user.role==='brand';

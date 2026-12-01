@@ -28,7 +28,7 @@ All identities, conversations, reports, evidence links and payment entries are s
 
 The December workflow is **Discover athletes / VTX Index → Applications / Selected → Open collaboration → Add deliverable**. Existing routes remain: `/discover`, `/applications/:id`, `/sponsorships`, `/contracts`, `/results`. `/campaigns` adds funding discovery separately from brand Open Calls at `/offers`.
 
-TPI means Training, API means Athletic Performance (Competition), and SPI means Social. The current MVP has no numeric VTX Index calculation: it remains pending evaluation. Rule-based offer fit retains its existing sport, region, values and collaboration-type calculation and is displayed separately.
+TPI means Training, API means Athletic Performance (Competition), and SPI means Social. The current MVP has no official numeric VTX Index calculation. Three reserved synthetic identities have curated example evaluations; other identities remain pending evaluation. Rule-based offer fit retains its existing sport, region, values and collaboration-type calculation and is displayed separately.
 
 Brands select athletes and open active collaboration tracking directly. Operational dates and terms are required; the amount and next review / renewal date are optional. Negotiation and signing happen outside the app. Legacy proposal records remain in SQLite to preserve history and foreign keys, but proposal actions return HTTP 410 and are absent from the interface. New collaboration creation writes a private legacy snapshot for storage compatibility; it sends no proposal and performs no acceptance or signature.
 
@@ -44,6 +44,14 @@ The current local iteration restores a collapsible left navigation rail with a p
 
 Results are separated into visible collaboration blocks. Athletes see task progress calculated from their own authorized deliverables; brands retain their private financial reports. Metric explanations use keyboard-accessible `?` buttons and fixed overlays. Home has a dedicated greeting block. See [the usability review](docs/usability-review.md) for routes and verification. Interaction tests use jsdom as a development-only dependency; the production stack and backend permissions are unchanged by this UI iteration.
 
-## Hosting configuration
+## Evaluation-to-results demo
+
+Run `npm run db:migrate` and `npm run db:demo-index` to add the latest local schema and three curated Index examples. `db:demo-index` backs up SQLite and inserts only missing evaluations for the exact synthetic identities `lucia@vtx.test`, `marta@vtx.test` and `iker@vtx.test`. Fresh `db:seed` also prepares them. These independently assigned overall and dimension scores are examples, not an official calculation or scores for real users.
+
+Results links use `/results?deal=<collaboration-id>`. Optional `from=YYYY-MM-DD` and `to=YYYY-MM-DD` filter by each report's recorded period end date and update both the reports and totals. No full coverage dates are stored, so this is not an overlap calculation. Source references are preserved and `is_demo` distinguishes synthetic reports. Athlete results remain limited to their own task progress; private brand financial reports and agreements remain excluded by the backend.
+
+See [the evaluation demo guide](docs/evaluation-demo.md) for the exact Lucía / Season partners walkthrough and verification.
+
+## Existing hosting
 
 Netlify serves `dist/` and proxies `/api/` using `netlify.toml`. The persistent Express backend needs its own running Node process, SQLite storage and an `APP_ORIGIN` matching the public frontend. Never publish `.env`, runtime databases or their backups.

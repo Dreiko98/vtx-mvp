@@ -1,3 +1,4 @@
+import {markSeededDemoReports} from './demo-index.ts';
 import {readFileSync} from 'node:fs';
 import {one,run,transaction,type DB} from './db.ts';
 
@@ -76,5 +77,6 @@ export function enrich(db:DB,referenceDate=new Date()){
    }
   }
  });
+ markSeededDemoReports(db);
  return added;
 }

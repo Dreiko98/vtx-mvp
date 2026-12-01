@@ -1,4 +1,5 @@
 import { all, id, one, passwordHash, run, transaction, type DB } from './db.ts';
+import {seedDemoIndex,markSeededDemoReports} from './demo-index.ts';
 import type { Profile } from '../src/domain.ts';
 
 export const DEMO_PASSWORD='DemoVTX2026!';
@@ -18,7 +19,7 @@ const brands=[
  ['strata','Strata Bikes','Girona','Cycling & equipment','Cycling','Performance']
 ];
 export function seed(db:DB){
- if(one(db,'SELECT id FROM users LIMIT 1'))return false;
+ if(one(db,'SELECT id FROM users LIMIT 1')){seedDemoIndex(db);markSeededDemoReports(db);return false;}
  transaction(db,()=>{
  const hash=passwordHash(DEMO_PASSWORD);
  athletes.forEach(([slug,name,city,sport,second],i)=>{
@@ -58,6 +59,7 @@ export function seed(db:DB){
   }
  });
  });
+ seedDemoIndex(db);markSeededDemoReports(db);
  return true;
 }
 export function demoAccounts(db:DB){return all(db,'SELECT email,role,name FROM users ORDER BY role,name');}

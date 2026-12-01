@@ -17,7 +17,8 @@ export const profileSchema = z.object({
  sector: z.string().max(300), teamSize: z.string().max(100), level: z.string().max(100)
 });
 export type Profile = z.infer<typeof profileSchema>;
-export interface Person {id:string;name:string;role:'athlete'|'brand';profile:Profile;saved?:boolean;views?:number}
+export interface DemoIndexEvaluation {kind:'synthetic-example';score:number;dimensions:Record<'TPI'|'API'|'SPI',{score:number;note:string}>;source:string}
+export interface Person {id:string;name:string;role:'athlete'|'brand';profile:Profile;index?:DemoIndexEvaluation;saved?:boolean;views?:number}
 export interface User extends Person {email:string}
 export const searchText=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 export const offerSchema = z.object({title:text,description:long,sport:z.enum([...sports,'Any endurance']),region:text,values:z.array(text).min(1).max(12),type:z.enum(offerTypes),budget:z.number().min(0).max(1e8),deadline:date,startDate:date,endDate:date,deliverables:long,status:z.enum(['draft','published','closed'])}).refine(v=>v.startDate<=v.endDate,{message:'End date must follow start date',path:['endDate']}).refine(v=>v.deadline<=v.endDate,{message:'Deadline must be before the end date',path:['deadline']});
@@ -29,10 +30,15 @@ export function compatibility(profile:Profile, offer:Pick<Offer,'sport'|'region'
  const region = offer.region.toLowerCase()==='anywhere'||profile.region.toLowerCase()===offer.region.toLowerCase();
  const shared=offer.values.filter(v=>profile.values.includes(v));
  const preferred=profile.lookingFor.includes(offer.type);
- const factors=[{label:'Sport',points:sport?40:0,maximum:40,reason:sport?'Discipline matches the brief.':'This discipline is not in the athlete profile.'},
- {label:'Region',points:region?25:0,maximum:25,reason:region?'Region matches the brief.':'The athlete is based in a different region.'},
+ const factors=[{label:'Sport',points:sport?40:0,maximum:40,reason:`${sport?'Sport matches':'Sport does not match'}: athlete lists ${profile.sports.join(', ')}; the offer requests ${offer.sport}.`},
+ {label:'Region',points:region?25:0,maximum:25,reason:`${region?'Location matches':'Location differs'}: athlete region is ${profile.region}; the offer region is ${offer.region}.`},
  {label:'Shared values',points:Math.round(20*shared.length/Math.max(1,offer.values.length)),maximum:20,reason:shared.length?shared.join(' · '):'No shared values declared.'},
  {label:'Collaboration type',points:preferred?15:0,maximum:15,reason:preferred?'This is a preferred collaboration type.':'This type is not a declared preference.'}];
  return {score:factors.reduce((s,f)=>s+f.points,0),factors,source:'Rule-based fit · declared synthetic profiles · not a VTX Index or a performance prediction'};
 }
 export const statusLabels:Record<string,string>={submitted:'Submitted',reviewing:'In review',shortlisted:'Selected',negotiating:'Selection pending',proposed:'Selection pending',accepted:'Collaboration opened',rejected:'Rejected',withdrawn:'Withdrawn',pending:'Pending',active:'Active',completed:'Completed',published:'Published',draft:'Draft',closed:'Closed',approved:'Completed',changes_requested:'Changes requested'};
+
+export const deliverableStates=['pending','submitted','changes_requested','approved'] as const;
+export const deliverableLabels:Record<string,string>={pending:'Pending',submitted:'Submitted for review',changes_requested:'Changes requested',approved:'Approved'};
+export function deliverableNextStep(status:string,brand:boolean){return brand?(status==='submitted'?'Review the evidence and approve or request changes.':status==='changes_requested'?'Coordinate the requested changes with the athlete.':status==='approved'?'Approved. No further review needed.':'Await evidence or update the task with the athlete.'):(status==='submitted'?'The brand is reviewing your evidence.':status==='changes_requested'?'Coordinate the requested changes with the brand.':status==='approved'?'Approved by the brand.':'Coordinate the evidence and deadline with the brand.');}
+export function offerSupport(offer:Pick<Offer,'type'|'budget'>){return {label:offer.type==='Product'?'Estimated product value (EUR)':'Declared support value (EUR)',note:offer.type==='Product'?'Product support; this is an estimated value, not a cash payment.':'The brief does not separate cash, equipment and expenses. This value is not a confirmed cash payment; confirm the support mix with the brand.'};}
