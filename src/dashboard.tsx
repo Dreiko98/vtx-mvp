@@ -7,9 +7,9 @@ import {Badge,Empty,Fold,Header,Monogram,Score,day,money} from './ui';
 export function Dashboard(){
  const {user,dashboard,applications,deals,offers}=useWorkspace();
  const brand=user.role==='brand';
- const awaiting=applications.filter(a=>brand?a.status==='submitted':a.status==='proposed');
+ const awaiting=applications.filter(a=>brand?['submitted','shortlisted','proposed','negotiating'].includes(a.status):false);
  const tasks=deals.flatMap(s=>s.deliverables
-  .filter((d:any)=>brand?d.status==='submitted':['pending','changes_requested'].includes(d.status))
+  .filter((d:any)=>d.status!=='approved')
   .map((d:any)=>({...d,partner:brand?s.athlete_name:s.brand_name,sid:s.id})))
   .sort((a,b)=>a.due.localeCompare(b.due));
  const unread=applications.reduce((n,a)=>n+a.unread,0);
@@ -22,13 +22,11 @@ export function Dashboard(){
  const visibleTasks=showAll?tasks:tasks.slice(0,Math.max(0,3-visibleApplications.length));
 
  return <div className="page dashboard-page">
-  <Header summary eyebrow={brand?user.name:'Overview'} title={brand?'Your overview':`Hi, ${user.name.split(' ')[0]}.`}
-   description={taskCount?`${taskCount} ${taskCount===1?'item needs':'items need'} your attention.`:'You’re up to date.'}
-   action={<Link className="button primary" to={brand?'/offers':'/offers'}>{brand?<><Plus size={17}/> New opportunity</>:'Browse opportunities'}</Link>}/>
+  <section className="home-greeting"><div><span className="eyebrow">{brand?'Your workspace':'Your season, in one place'}</span><h1>{`Hi, ${user.name.split(' ')[0]}`}</h1><p>{taskCount?`${taskCount} ${taskCount===1?'item needs':'items need'} your attention.`:'You are up to date.'}</p></div><span className="greeting-emblem" aria-hidden="true">VTX</span></section>
 
   <div className="overview-ledger" aria-label="Workspace summary">
    <Link to="/applications"><span>{brand?'Applications received':'Applications'}</span><strong>{applications.length}</strong></Link>
-   <Link to="/sponsorships"><span>Active sponsorships</span><strong>{dashboard.deals.count}</strong></Link>
+   <Link to="/sponsorships"><span>Active collaborations</span><strong>{dashboard.deals.count}</strong></Link>
    <Link to="/messages"><span>Unread messages</span><strong>{unread}</strong></Link>
   </div>
 
@@ -38,13 +36,13 @@ export function Dashboard(){
      <div className="work-heading"><h2>{brand?'To review':'To do'}</h2><span>{taskCount} {taskCount===1?'item':'items'}</span></div>
      {visibleApplications.map(a=><Link className="work-item" to={`/applications/${a.id}`} key={a.id}>
       <Monogram name={brand?a.athlete_name:a.brand_name} round={brand}/>
-      <div className="grow"><strong>{brand?`${a.athlete_name} applied`:`Proposal from ${a.brand_name}`}</strong><p>{a.offer_title}</p></div>
-      <span className="row-action">{brand?'Review application':'Review proposal'}</span>
+      <div className="grow"><strong>{brand?`${a.athlete_name} applied`:`Selection update from ${a.brand_name}`}</strong><p>{a.offer_title}</p></div>
+      <span className="row-action">{brand?'Review application':'View application'}</span>
      </Link>)}
      {visibleTasks.map(t=><Link className="work-item" to={`/sponsorships?deal=${t.sid}`} key={t.id}>
       <span className="date-tile">{new Date(t.due+'T12:00').toLocaleDateString('en-GB',{month:'short'})}<b>{new Date(t.due+'T12:00').getDate()}</b></span>
       <div className="grow"><strong>{t.title}</strong><p>{t.partner} · {day(t.due)}</p></div>
-      <span className="row-action">{brand?'Review evidence':t.status==='changes_requested'?'See feedback':'Submit evidence'}</span>
+      <span className="row-action">{brand?'Manage deliverable':t.status==='changes_requested'?'See feedback':'View deliverable'}</span>
      </Link>)}
      {taskCount>3&&<button className="text-link show-all" aria-expanded={showAll} onClick={()=>setShowAll(!showAll)}>{showAll?'Show less':`Show all ${taskCount} items`}</button>}
      {!taskCount&&<Empty title="Nothing waiting on you"/>}
@@ -72,7 +70,7 @@ export function Dashboard(){
      </>}
      <Link className="text-link" to={brand?'/applications':'/offers'}>{brand?'View applications':'View all opportunities'}</Link>
     </Fold></section>
-    <section className="side-section account-summary"><Fold title="Agreement totals"><dl><div><dt>Total value</dt><dd>{money(dashboard.deals.value)}</dd></div><div><dt>Recorded paid</dt><dd>{money(dashboard.deals.paid)}</dd></div></dl><p className="caption">Manually recorded. No payment processing.</p><Link className="text-link" to="/sponsorships">View sponsorships</Link></Fold></section>
+    {brand&&<section className="side-section account-summary"><Fold title="Agreement totals"><dl><div><dt>Recorded amounts</dt><dd>{money(dashboard.deals.value)}</dd></div><div><dt>Recorded paid</dt><dd>{money(dashboard.deals.paid)}</dd></div></dl><p className="caption">Amounts omitted from individual records are excluded. No payment processing.</p><Link className="text-link" to="/sponsorships">View collaborations</Link></Fold></section>}
    </aside>
   </div>
  </div>;

@@ -546,3 +546,24 @@ h2{font-weight:700;letter-spacing:-.01em}h3{font-weight:700}
 .profile-action-panel{background:#ece6d7;border-color:#d2c5ac;border-top:3px solid #c23b29}
 @media(max-width:760px){.product-shell .working-aside{padding:20px}.product-shell .directory-columns{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}}
 @media print{.product-shell,.product-shell .profile-page>.simple-profile{background:#fff}}
+
+/* Evaluation and collaboration tracking retain the existing VTX palette. */
+.index-card{border-top:3px solid var(--red)}
+.index-state{font-size:1.35rem;font-weight:700;margin:0 0 18px}
+.index-dimensions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:18px}
+.index-dimensions>div{display:flex;flex-direction:column;gap:6px;padding:14px;background:var(--cream,#f1eee5);border-radius:6px}
+.index-dimensions strong{color:var(--red);font-size:1.2rem}
+.index-dimensions small,.index-preview small{color:var(--muted);font-size:.875rem}
+.index-preview{display:flex;flex-direction:column;gap:4px;padding-block:6px}
+.index-preview strong{font-size:1rem}
+.index-preview span{font-size:.95rem}
+.directory-fit .index-preview small{display:none}
+.product-shell .directory-columns,.product-shell .directory-person{grid-template-columns:minmax(180px,1.1fr) minmax(100px,.7fr) minmax(170px,1fr) auto}
+.directory-fit:has(.index-preview):before{content:none}
+@media(max-width:760px){
+ .index-dimensions{grid-template-columns:1fr}
+ .product-shell .directory-person{grid-template-columns:minmax(0,1fr)}
+ .product-shell .directory-person>div{grid-column:1;grid-row:auto;text-align:left;padding-left:0}
+ .product-shell .directory-fit{display:block}
+ .index-preview{padding:10px 0}
+}

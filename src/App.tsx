@@ -9,18 +9,19 @@ import {Applications,ApplicationDetail,Messages} from './applications';
 import {Sponsorships} from './sponsorships';
 import {ProfilePage} from './profiles';
 import {ProductNav} from './product-nav';
+import {FundingCampaigns} from './funding-campaigns';
 import {Login} from './login';
 
 interface Workspace {user:User;offers:Offer[];people:Person[];applications:any[];deals:any[];dashboard:any;refresh:()=>Promise<void>;reloadUser:()=>Promise<void>;notify:(s:string)=>void}
-const Context=createContext<Workspace>(null!);
-export const useWorkspace=()=>useContext(Context);
+export const WorkspaceContext=createContext<Workspace>(null!);
+export const useWorkspace=()=>useContext(WorkspaceContext);
 function Shell({user,reloadUser,logout}:{user:User;reloadUser:()=>Promise<void>;logout:()=>Promise<void>}){
  const [offers,setOffers]=useState<Offer[]>([]),[people,setPeople]=useState<Person[]>([]),[applications,setApplications]=useState<any[]>([]),[deals,setDeals]=useState<any[]>([]),[dashboard,setDashboard]=useState<any>(null),[error,setError]=useState(''),[ready,setReady]=useState(false),[notice,setNotice]=useState('');
  const refresh=useCallback(async()=>{try{const [o,p,a,d,s]=await Promise.all([api<Offer[]>('/offers'),api<Person[]>('/people'),api('/applications'),api('/sponsorships'),api('/dashboard')]);setOffers(o);setPeople(p);setApplications(a);setDeals(d);setDashboard(s);setReady(true);setError('');}catch(e){setError((e as Error).message);throw e;}},[user.id]);
  useEffect(()=>{void refresh().catch(()=>{});const timer=setInterval(()=>void refresh().catch(()=>{}),15000);return()=>clearInterval(timer);},[refresh]);
  useEffect(()=>{if(notice){const t=setTimeout(()=>setNotice(''),4500);return()=>clearTimeout(t);}},[notice]);
  const unread=applications.reduce((s,a)=>s+a.unread,0);
- return <Context.Provider value={{user,offers,people,applications,deals,dashboard,refresh,reloadUser,notify:setNotice}}><div className="product-shell"><ProductNav user={user} unread={unread} onLogout={()=>void logout().catch(e=>setError(e.message))}/><div className="main-column">{error&&<div className="workspace-error"><ErrorBox error={error}/><button className="button" onClick={()=>void refresh().catch(()=>{})}>Try again</button></div>}{!ready?<Loading/>:<main id="main"><Routes><Route path="/home" element={<Dashboard/>}/><Route path="/discover" element={<Discover/>}/><Route path="/offers" element={<Offers/>}/><Route path="/applications" element={<Applications/>}/><Route path="/applications/:id" element={<ApplicationDetail/>}/><Route path="/messages" element={<Messages/>}/><Route path="/sponsorships" element={<Sponsorships/>}/><Route path="/contracts" element={<Contracts/>}/><Route path="/results" element={<Results/>}/><Route path="/profile" element={<ProfilePage/>}/><Route path="*" element={<Navigate to="/home" replace/>}/></Routes></main>}</div>{notice&&<div role="status" className="toast">{notice}</div>}</div></Context.Provider>;
+ return <WorkspaceContext.Provider value={{user,offers,people,applications,deals,dashboard,refresh,reloadUser,notify:setNotice}}><div className="product-shell"><ProductNav user={user} unread={unread} onLogout={()=>void logout().catch(e=>setError(e.message))}/><div className="main-column">{error&&<div className="workspace-error"><ErrorBox error={error}/><button className="button" onClick={()=>void refresh().catch(()=>{})}>Try again</button></div>}{!ready?<Loading/>:<main id="main"><Routes><Route path="/home" element={<Dashboard/>}/><Route path="/discover" element={<Discover/>}/><Route path="/campaigns" element={<FundingCampaigns/>}/><Route path="/offers" element={<Offers/>}/><Route path="/applications" element={<Applications/>}/><Route path="/applications/:id" element={<ApplicationDetail/>}/><Route path="/messages" element={<Messages/>}/><Route path="/sponsorships" element={<Sponsorships/>}/><Route path="/contracts" element={<Contracts/>}/><Route path="/results" element={<Results/>}/><Route path="/profile" element={<ProfilePage/>}/><Route path="*" element={<Navigate to="/home" replace/>}/></Routes></main>}</div>{notice&&<div role="status" className="toast">{notice}</div>}</div></WorkspaceContext.Provider>;
 }
 export default function App(){
  const [user,setUser]=useState<User|null>(null),[loading,setLoading]=useState(true);

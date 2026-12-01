@@ -24,6 +24,26 @@ The enrichment command backs up SQLite to `data/backups/` before writing, runs i
 
 All identities, conversations, reports, evidence links and payment entries are synthetic. PDFs are unsigned samples with no legal effect. Instagram, Strava and other external integrations are simulated; no real payments or electronic signatures are processed.
 
-## Hosting
+## Collaboration tracking iteration
+
+The December workflow is **Discover athletes / VTX Index → Applications / Selected → Open collaboration → Add deliverable**. Existing routes remain: `/discover`, `/applications/:id`, `/sponsorships`, `/contracts`, `/results`. `/campaigns` adds funding discovery separately from brand Open Calls at `/offers`.
+
+TPI means Training, API means Athletic Performance (Competition), and SPI means Social. The current MVP has no numeric VTX Index calculation: it remains pending evaluation. Rule-based offer fit retains its existing sport, region, values and collaboration-type calculation and is displayed separately.
+
+Brands select athletes and open active collaboration tracking directly. Operational dates and terms are required; the amount and next review / renewal date are optional. Negotiation and signing happen outside the app. Legacy proposal records remain in SQLite to preserve history and foreign keys, but proposal actions return HTTP 410 and are absent from the interface. New collaboration creation writes a private legacy snapshot for storage compatibility; it sends no proposal and performs no acceptance or signature.
+
+The managing brand creates and edits deliverables, including description, deadline, status and evidence link. An evidence link is required for completed items. Athletes can read their own tasks and coordinate through existing messages; task management is initially brand-only. Agreements, amounts, operational terms and financial reports are private to the managing brand, independently of access to deliverables. PDFs use existing private SQLite storage and authenticated downloads (5 MB limit).
+
+Results retain manual investment and attributed-sales entry with a source. ROI is withheld until a formula and reporting methodology are agreed. Funding campaigns are synthetic athlete, club and team examples. Saving demo interest persists locally in the MVP and does not support a real campaign, contact an organizer or process money.
+
+Migration `002_collaboration_tracking.sql` preserves existing records and backfills tracking fields. Back up the database before applying migrations to an existing installation. See [the iteration review](docs/iteration-review.md) for permissions, verification, connections and the Design Fair walkthrough.
+
+## Navigation and list/detail review
+
+The current local iteration restores a collapsible left navigation rail with a persistent pin preference, a dedicated Profile entry and a touch-operated mobile drawer. Opportunities (`/offers`), brand / athlete discovery (`/discover`) and sponsorships (`/sponsorships`) share independent list and detail panes. Search, filters and explicit selection live in the URL; list scroll is retained in session storage. Documents are managed in the selected sponsorship. Old `/contracts?deal=...` bookmarks redirect directly to its Documents section, without a separate navigation entry.
+
+Results are separated into visible collaboration blocks. Athletes see task progress calculated from their own authorized deliverables; brands retain their private financial reports. Metric explanations use keyboard-accessible `?` buttons and fixed overlays. Home has a dedicated greeting block. See [the usability review](docs/usability-review.md) for routes and verification. Interaction tests use jsdom as a development-only dependency; the production stack and backend permissions are unchanged by this UI iteration.
+
+## Hosting configuration
 
 Netlify serves `dist/` and proxies `/api/` using `netlify.toml`. The persistent Express backend needs its own running Node process, SQLite storage and an `APP_ORIGIN` matching the public frontend. Never publish `.env`, runtime databases or their backups.

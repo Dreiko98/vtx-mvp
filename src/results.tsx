@@ -1,28 +1,18 @@
 import {Link} from 'react-router-dom';
 import {useWorkspace} from './App';
-import {Empty,Fold,Header,day,money,number} from './ui';
+import {Empty,Header,day,money,number} from './ui';
+import {InfoTip} from './info-tip';
 
 export function Results(){
- const {user,dashboard,deals}=useWorkspace();
- const r=dashboard.results,roi=r.cost?(r.sales-r.cost)/r.cost*100:null;
- return <div className="page results-page">
-  <Header title="Results" action={<Link className="button primary" to="/sponsorships">Add report</Link>}/>
-  <div className="report-context"><span>Manual reports · Demo figures</span><details><summary>How these figures work</summary><p>Reach, revenue and costs are entered by the participants with a source. No external analytics or sales attribution is connected.</p><p>Revenue ROI = (revenue − cost) ÷ cost × 100. This is not profit. No ratio is shown when cost is zero. Reporting periods must not overlap.</p></details></div>
-  <div className="stats-grid report-totals">
-   <div className="stat"><span>Declared reach</span><strong>{number(r.reach)}</strong></div>
-   <div className="stat"><span>Declared revenue</span><strong>{money(r.sales)}</strong></div>
-   <div className="stat"><span>Revenue ROI</span><strong>{roi===null?'—':`${roi.toFixed(1)}%`}</strong></div>
-  </div>
-  <h2>By partnership</h2>
-  {deals.map(s=>{
-   const totals=s.results.reduce((a:any,r:any)=>({reach:a.reach+r.reach,engagements:a.engagements+r.engagements,sales:a.sales+r.sales,cost:a.cost+r.cost}),{reach:0,engagements:0,sales:0,cost:0});
-   return <Fold key={s.id} title={<div className="report-partner"><strong>{user.role==='brand'?s.athlete_name:s.brand_name}</strong><span>{s.results.length} {s.results.length===1?'report':'reports'} · {money(totals.sales)}</span></div>}>
-    <p className="caption">{s.offer_title}</p>
-    <dl className="report-breakdown"><div><dt>Reach</dt><dd>{number(totals.reach)}</dd></div><div><dt>Interactions</dt><dd>{number(totals.engagements)}</dd></div><div><dt>Revenue</dt><dd>{money(totals.sales)}</dd></div><div><dt>Cost</dt><dd>{money(totals.cost)}</dd></div></dl>
-    {s.results.map((report:any)=><Fold key={report.id} title={day(report.date)}><p><strong>Source:</strong> {report.source}</p><p>{report.note}</p><p className="caption">{report.author_name} · Added {day(report.created_at)}</p></Fold>)}
-    <Link className="text-link" to={`/sponsorships?deal=${s.id}`}>Manage reports</Link>
-   </Fold>;
-  })}
-  {!deals.length&&<Empty title="No results yet">Reports will appear when you have a sponsorship.</Empty>}
- </div>;
+ const {user,dashboard,deals}=useWorkspace(),brand=user.role==='brand',r=dashboard.results;
+ const allTasks=deals.flatMap(s=>s.deliverables),completed=allTasks.filter(d=>d.status==='approved').length,evidence=allTasks.filter(d=>!!d.evidence_url).length;
+ return <div className="page results-page"><Header title="Results"/>
+ <div className="stats-grid report-totals">
+ {brand?<><div className="stat"><span>Reported reach <InfoTip label="Reported reach"><p>Sum of reach entered in your collaboration reports. These are manually declared counts, not verified or deduplicated unique people.</p></InfoTip></span><strong>{number(r.reach)}</strong><small>Reported audience count</small></div><div className="stat"><span>Attributed sales <InfoTip label="Attributed sales in EUR"><p>Sum of the sales amounts manually entered in your reports, in EUR. The source and attribution notes are recorded with each report. No shop or attribution service is connected.</p></InfoTip></span><strong>{money(r.sales)}</strong><small>EUR / manually entered</small></div><div className="stat"><span>Recorded investment <InfoTip label="Recorded investment in EUR"><p>Sum of report costs in EUR, not the agreement amount or recorded payment. ROI is not calculated until a methodology is agreed.</p></InfoTip></span><strong>{money(r.cost)}</strong><small>EUR / manually entered</small></div></>:<><div className="stat"><span>Completed deliverables <InfoTip label="Completed deliverables"><p>Number of your collaboration tasks marked Completed by the managing brand. This is task progress, not a measure of campaign impact.</p></InfoTip></span><strong>{completed} / {allTasks.length}</strong><small>Tasks across your collaborations</small></div><div className="stat"><span>Evidence links <InfoTip label="Evidence links"><p>Number of your tasks with a saved evidence URL. Links are supplied manually and are not verified by VTX.</p></InfoTip></span><strong>{evidence}</strong><small>Tasks with an evidence link</small></div></>}
+ </div><h2>{brand?'By athlete and collaboration':'By brand and collaboration'}</h2><div className="results-partners">{deals.map(s=>{
+ const totals=s.results.reduce((a:any,r:any)=>({reach:a.reach+r.reach,engagements:a.engagements+r.engagements,sales:a.sales+r.sales,cost:a.cost+r.cost}),{reach:0,engagements:0,sales:0,cost:0}),done=s.deliverables.filter((d:any)=>d.status==='approved').length;
+ return <section className="result-partner-block" key={s.id}><header><span className="eyebrow">{brand?'Athlete':'Brand'}</span><h2>{brand?s.athlete_name:s.brand_name}</h2><h3>{s.offer_title}</h3><p>{day(s.start_date)} to {day(s.end_date)}</p></header>
+ {brand?<><dl className="report-breakdown"><div><dt>Reported reach</dt><dd>{number(totals.reach)}</dd></div><div><dt>Interactions</dt><dd>{number(totals.engagements)}</dd></div><div><dt>Attributed sales (EUR)</dt><dd>{money(totals.sales)}</dd></div><div><dt>Investment (EUR)</dt><dd>{money(totals.cost)}</dd></div></dl>{s.results.map((report:any)=><article className="result-source" key={report.id}><h4>Period ending {day(report.date)}</h4><p><strong>Source:</strong> {report.source}</p><p>{report.note}</p><p className="caption">Entered by {report.author_name} on {day(report.created_at)}</p></article>)}{!s.results.length&&<p>No sourced reports recorded.</p>}</>:<><p className="progress-heading">{done} of {s.deliverables.length} deliverables completed</p><ul className="result-task-list">{s.deliverables.map((d:any)=><li key={d.id}><strong>{d.title}</strong><span>Due {day(d.due)}</span><span>{d.status==='approved'?'Completed':d.status==='submitted'?'Evidence ready':d.status==='changes_requested'?'Changes needed':'Pending'}</span></li>)}</ul></>}
+ <Link className="button" to={`/sponsorships?deal=${s.id}`}>View collaboration</Link></section>;
+ })}</div>{!deals.length&&<Empty title="No collaboration results yet"/>}</div>;
 }

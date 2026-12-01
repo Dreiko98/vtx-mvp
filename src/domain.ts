@@ -19,6 +19,7 @@ export const profileSchema = z.object({
 export type Profile = z.infer<typeof profileSchema>;
 export interface Person {id:string;name:string;role:'athlete'|'brand';profile:Profile;saved?:boolean;views?:number}
 export interface User extends Person {email:string}
+export const searchText=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 export const offerSchema = z.object({title:text,description:long,sport:z.enum([...sports,'Any endurance']),region:text,values:z.array(text).min(1).max(12),type:z.enum(offerTypes),budget:z.number().min(0).max(1e8),deadline:date,startDate:date,endDate:date,deliverables:long,status:z.enum(['draft','published','closed'])}).refine(v=>v.startDate<=v.endDate,{message:'End date must follow start date',path:['endDate']}).refine(v=>v.deadline<=v.endDate,{message:'Deadline must be before the end date',path:['deadline']});
 export type OfferInput = z.infer<typeof offerSchema>;
 export interface Offer extends OfferInput {id:string;brandId:string;brandName:string;brandProfile:Profile;createdAt:string;applicationCount:number;myApplicationId?:string;myStatus?:string;match?:Match}
@@ -34,4 +35,4 @@ export function compatibility(profile:Profile, offer:Pick<Offer,'sport'|'region'
  {label:'Collaboration type',points:preferred?15:0,maximum:15,reason:preferred?'This is a preferred collaboration type.':'This type is not a declared preference.'}];
  return {score:factors.reduce((s,f)=>s+f.points,0),factors,source:'Rule-based fit · declared synthetic profiles · not a VTX Index or a performance prediction'};
 }
-export const statusLabels:Record<string,string>={submitted:'Submitted',reviewing:'In review',shortlisted:'Shortlisted',negotiating:'Negotiating',proposed:'Proposal sent',accepted:'Accepted',rejected:'Rejected',withdrawn:'Withdrawn',pending:'Pending',active:'Active',completed:'Completed',published:'Published',draft:'Draft',closed:'Closed',approved:'Approved',changes_requested:'Changes requested'};
+export const statusLabels:Record<string,string>={submitted:'Submitted',reviewing:'In review',shortlisted:'Selected',negotiating:'Selection pending',proposed:'Selection pending',accepted:'Collaboration opened',rejected:'Rejected',withdrawn:'Withdrawn',pending:'Pending',active:'Active',completed:'Completed',published:'Published',draft:'Draft',closed:'Closed',approved:'Completed',changes_requested:'Changes requested'};

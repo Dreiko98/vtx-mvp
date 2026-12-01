@@ -72,37 +72,74 @@ test('shared workflows, server authorization and persistence', async t=>{
   await req('vertice','/api/people/athlete-lucia/view','POST',{});await req('vertice','/api/people/athlete-lucia/view','POST',{});
   assert.equal((await req('lucia','/api/dashboard')).body.views,1);
  });
- await t.test('proposal acceptance is athlete-only, immutable and creates a shared sponsorship once',async()=>{
-  const d={value:2000,startDate:'2027-08-02',endDate:'2027-12-31',terms:'Equipment support and two agreed deliverables.',deliverables:[{title:'Training review',due:'2027-09-01'},{title:'Season report',due:'2027-12-15'}]};
-  pid=(await req('vertice',`/api/applications/${aid}/proposals`,'POST',d,201)).body.id;
-  await req('vertice',`/api/proposals/${pid}/respond`,'POST',{accept:true},403);
-  await req('marta',`/api/proposals/${pid}/respond`,'POST',{accept:true},404);
-  sid=(await req('lucia',`/api/proposals/${pid}/respond`,'POST',{accept:true})).body.sponsorshipId;
-  await req('lucia',`/api/proposals/${pid}/respond`,'POST',{accept:true},409);
-  assert.equal((await req('vertice','/api/sponsorships')).body.find((s:any)=>s.id===sid).value,2000);
+ await t.test('selected athlete opens a brand-managed collaboration without an amount or proposal acceptance',async()=>{
+  const d={startDate:'2027-08-02',endDate:'2027-12-31',terms:'Equipment support and a monthly operational review.',reviewDate:'2027-10-01',amount:null};
+  await req('vertice',`/api/applications/${aid}/proposals`,'POST',{},410);
+  await req('lucia','/api/proposals/legacy/respond','POST',{accept:true},410);
+  await req('vertice',`/api/applications/${aid}/collaboration`,'POST',d,409);
+  await req('vertice',`/api/applications/${aid}/status`,'PATCH',{status:'shortlisted'});
+  await req('aqualis',`/api/applications/${aid}/collaboration`,'POST',d,404);
+  await req('lucia',`/api/applications/${aid}/collaboration`,'POST',d,403);
+  sid=(await req('vertice',`/api/applications/${aid}/collaboration`,'POST',d,201)).body.id;
+  await req('vertice',`/api/applications/${aid}/collaboration`,'POST',d,409);
+  const brand=(await req('vertice',`/api/sponsorships/${sid}`)).body;
+  assert.equal(brand.value,null);assert.equal(brand.review_date,'2027-10-01');assert.equal(brand.terms,d.terms);
+  const athlete=(await req('lucia',`/api/sponsorships/${sid}`)).body;
+  for(const field of ['value','terms','paid','payment_note','review_date','proposal_id'])assert.equal(field in athlete,false,field+' must stay private');
+  const application=(await req('lucia',`/api/applications/${aid}`)).body;
+  assert.equal('proposals' in application,false);assert.equal(application.offerFit.score,100);
+  await req('vertice',`/api/sponsorships/${sid}/agreement`,'PUT',{...d,amount:2000});
+  assert.equal((await req('vertice',`/api/sponsorships/${sid}`)).body.value,2000);
+  await req('lucia',`/api/sponsorships/${sid}/agreement`,'PUT',d,403);
+  await req('aqualis',`/api/sponsorships/${sid}/agreement`,'PUT',d,404);
   await req('vertice',`/api/applications/${aid}/status`,'PATCH',{status:'rejected'},409);
-  did=(await req('lucia','/api/sponsorships')).body.find((s:any)=>s.id===sid).deliverables[0].id;
  });
- await t.test('evidence review, changes requested, payment caps and completion rules',async()=>{
-  await req('marta',`/api/deliverables/${did}`,'PATCH',{evidenceUrl:'https://example.com/post',note:''},404);
-  await req('vertice',`/api/deliverables/${did}`,'PATCH',{status:'approved',reviewNote:''},409);
-  await req('lucia',`/api/deliverables/${did}`,'PATCH',{evidenceUrl:'javascript:alert(1)',note:''},422);
-  await req('lucia',`/api/deliverables/${did}`,'PATCH',{evidenceUrl:'https://example.com/post',note:'Public evidence'});
-  await req('vertice',`/api/deliverables/${did}`,'PATCH',{status:'changes_requested',reviewNote:'Please add the disclosure.'});
-  await req('lucia',`/api/deliverables/${did}`,'PATCH',{evidenceUrl:'https://example.com/revised',note:'Disclosure added.'});
-  await req('vertice',`/api/deliverables/${did}`,'PATCH',{status:'approved',reviewNote:'Looks good.'});
-  await req('vertice',`/api/sponsorships/${sid}`,'PATCH',{status:'completed',paid:100,paymentNote:'Manual record'},409);
+ await t.test('Design Fair: create Publish a reel, save evidence, complete and reload; isolate other brands',async()=>{
+  const d={title:'Publish a reel',description:'Publish a training reel with equipment disclosure.',due:'2027-09-01',status:'pending',evidenceUrl:'',note:''};
+  await req('lucia',`/api/sponsorships/${sid}/deliverables`,'POST',d,403);
+  await req('aqualis',`/api/sponsorships/${sid}/deliverables`,'POST',d,404);
+  await req('vertice',`/api/sponsorships/${sid}/deliverables`,'POST',{...d,due:'2028-01-01'},422);
+  did=(await req('vertice',`/api/sponsorships/${sid}/deliverables`,'POST',d,201)).body.id;
+  await req('vertice',`/api/deliverables/${did}`,'PATCH',{...d,status:'approved'},422);
+  await req('vertice',`/api/deliverables/${did}`,'PATCH',{...d,evidenceUrl:'javascript:alert(1)'},422);
+  await req('lucia',`/api/deliverables/${did}`,'PATCH',d,403);
+  await req('aqualis',`/api/deliverables/${did}`,'PATCH',d,404);
+  await req('aqualis',`/api/deliverables/${did}`,'GET',undefined,404);
+  await req('aqualis',`/api/sponsorships/${sid}`,'GET',undefined,404);
+  await req('vertice',`/api/sponsorships/${sid}`,'PATCH',{status:'completed'},409);
+  await req('vertice',`/api/deliverables/${did}`,'PATCH',{...d,evidenceUrl:'https://example.com/reel',status:'pending'});
+  await req('vertice',`/api/deliverables/${did}`,'PATCH',{...d,evidenceUrl:'https://example.com/reel',status:'approved'});
+  const reloaded=(await req('lucia',`/api/deliverables/${did}`)).body;
+  assert.equal(reloaded.description,d.description);assert.equal(reloaded.status,'approved');assert.equal(reloaded.evidence_url,'https://example.com/reel');
+  assert.equal('value' in reloaded,false);assert.equal('terms' in reloaded,false);
   await req('vertice',`/api/sponsorships/${sid}`,'PATCH',{status:'active',paid:3000,paymentNote:''},422);
-  await req('vertice',`/api/sponsorships/${sid}`,'PATCH',{status:'active',paid:500,paymentNote:'Declared manually; no payment processed.'});
+  await req('vertice',`/api/sponsorships/${sid}`,'PATCH',{status:'active',paid:500,paymentNote:'Manual record'});
  });
- await t.test('private PDF and sourced manual reports are visible to both participants only',async()=>{
-  const bad=new FormData();bad.set('file',new Blob(['not a PDF'],{type:'application/pdf'}),'bad.pdf');bad.set('note','Invalid document');await req('lucia',`/api/sponsorships/${sid}/contracts`,'POST',bad,422);
-  const form=new FormData();form.set('file',new Blob(['%PDF-1.4\n%%EOF'],{type:'application/pdf'}),'agreement.pdf');form.set('note','Synthetic test attachment, externally signed status is not verified.');
-  cid=(await req('lucia',`/api/sponsorships/${sid}/contracts`,'POST',form,201)).body.id;
-  const downloaded=await req('vertice',`/api/contracts/${cid}/download`);assert.ok(downloaded.body.toString().startsWith('%PDF-'));await req('aqualis',`/api/contracts/${cid}/download`,'GET',undefined,404);
-  await req('lucia',`/api/sponsorships/${sid}/results`,'POST',{date:'2026-11-22',reach:5000,engagements:250,sales:400,cost:200,source:'Synthetic test analytics export',note:'Declared data, no automatic attribution.'},201);
-  const s=(await req('vertice','/api/sponsorships')).body.find((s:any)=>s.id===sid);assert.equal(s.results[0].sales,400);assert.equal(s.contracts.length,1);assert.equal(s.paid,500);
+ await t.test('external agreement and financial results are brand-private even when athlete can read deliverables',async()=>{
+  const bad=new FormData();bad.set('file',new Blob(['not a PDF'],{type:'application/pdf'}),'bad.pdf');bad.set('note','Invalid document');await req('vertice',`/api/sponsorships/${sid}/contracts`,'POST',bad,422);
+  const form=new FormData();form.set('file',new Blob(['%PDF-1.4\n%%EOF'],{type:'application/pdf'}),'agreement.pdf');form.set('note','External signed copy; signature unverified.');
+  cid=(await req('vertice',`/api/sponsorships/${sid}/contracts`,'POST',form,201)).body.id;
+  const downloaded=await req('vertice',`/api/contracts/${cid}/download`);assert.ok(downloaded.body.toString().startsWith('%PDF-'));
+  await req('lucia',`/api/contracts/${cid}/download`,'GET',undefined,403);await req('aqualis',`/api/contracts/${cid}/download`,'GET',undefined,404);
+  await req('lucia',`/api/sponsorships/${sid}/contracts`,'POST',form,403);
+  const report={date:'2026-11-22',reach:5000,engagements:250,sales:400,cost:200,source:'Synthetic test analytics export',note:'Manual attribution.'};
+  await req('lucia',`/api/sponsorships/${sid}/results`,'POST',report,403);
+  await req('vertice',`/api/sponsorships/${sid}/results`,'POST',report,201);
+  await req('vertice',`/api/sponsorships/${sid}/results`,'POST',report,409);
+  const s=(await req('vertice',`/api/sponsorships/${sid}`)).body;assert.equal(s.results[0].sales,400);assert.equal(s.contracts.length,1);assert.equal(s.paid,500);
+  const safe=(await req('lucia',`/api/sponsorships/${sid}`)).body;assert.deepEqual(safe.contracts,[]);assert.deepEqual(safe.results,[]);
+  assert.equal('value' in (await req('lucia','/api/dashboard')).body.deals,false);
   await req('marta',`/api/sponsorships/${sid}/results`,'POST',{},404);
+ });
+ await t.test('funding campaigns are distinct from Open Calls and demo interest is persistent and private',async()=>{
+  const campaigns=(await req('vertice','/api/funding-campaigns')).body;
+  assert.deepEqual(new Set(campaigns.map((c:any)=>c.segment)),new Set(['athlete','club','team']));
+  assert.ok(campaigns.every((c:any)=>c.source.includes('not connected to VTX')));
+  const c=campaigns[0];await req('vertice',`/api/funding-campaigns/${c.id}/interest`,'POST',{interested:true});
+  assert.equal((await req('vertice','/api/funding-campaigns')).body.find((v:any)=>v.id===c.id).interested,1);
+  assert.equal((await req('aqualis','/api/funding-campaigns')).body.find((v:any)=>v.id===c.id).interested,0);
+  await req('lucia','/api/funding-campaigns','GET',undefined,403);
+  await req('vertice','/api/funding-campaigns/missing/interest','POST',{interested:true},404);
  });
  await t.test('data survives logout, new sessions and a full server/database restart',async()=>{
   const old=clients.get('lucia')!;await req('lucia','/api/auth/logout','POST',{});await req('lucia','/api/auth/me','GET',undefined,401);
@@ -111,6 +148,9 @@ test('shared workflows, server authorization and persistence', async t=>{
   assert.equal((await req('lucia','/api/auth/me')).body.user.profile.bio,'Updated persistent synthetic athlete biography.');
   assert.equal((await req('vertice',`/api/applications/${aid}/messages`)).body.length,1);
   assert.ok((await req('lucia','/api/sponsorships')).body.some((s:any)=>s.id===sid));
+  const task=(await req('vertice',`/api/deliverables/${did}`)).body;assert.equal(task.title,'Publish a reel');assert.equal(task.status,'approved');assert.equal(task.evidence_url,'https://example.com/reel');
+  assert.equal((await req('vertice',`/api/sponsorships/${sid}`)).body.review_date,'2027-10-01');
+  await req('lucia',`/api/contracts/${cid}/download`,'GET',undefined,403);
   await req('aqualis',`/api/contracts/${cid}/download`,'GET',undefined,404);
  });
  }finally{await stop();db.close();rmSync(dir,{recursive:true,force:true});}

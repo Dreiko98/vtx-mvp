@@ -1,4 +1,5 @@
 import {MapPin,Link as LinkIcon} from 'lucide-react';
+import {VtxIndex} from './vtx-index';
 import type {Person} from './domain';
 import {Fold,Monogram,TextPreview,number} from './ui';
 
@@ -6,6 +7,7 @@ export function PublicProfile({person,compact=false}:{person:Person;compact?:boo
  const p=person.profile,athlete=person.role==='athlete';
  return <div className={'public-profile simple-profile '+(compact?'compact':'')} data-profile>
   <div className="profile-identity"><Monogram name={person.name} round={athlete}/><div><h2>{person.name}</h2><p>{athlete?p.sports.join(' · '):p.sector}</p><p className="location"><MapPin size={15}/>{p.location}, {p.region}{athlete&&` · ${p.level}`}</p></div></div>
+  {athlete&&<VtxIndex profile={p}/>}
   <TextPreview text={p.bio}/>
   <div className="profile-sections">
    {athlete&&<Fold title={`Race results (${p.competitions.length})`}>
@@ -23,7 +25,7 @@ export function PublicProfile({person,compact=false}:{person:Person;compact?:boo
     <p>{p.lookingFor.join(' · ')}</p><p>{p.availability}</p><h3>Values</h3><div className="tags">{p.values.map(v=><span key={v}>{v}</span>)}</div>
     {!athlete&&<p>Team: {p.teamSize||'Independent'} · Sports: {p.sports.join(' · ')}</p>}
    </Fold>
-   {athlete&&<Fold title="Training & VTX Index"><TextPreview text={p.training||'No training data declared.'}/><p className="caption">Training data is entered manually. Strava and Garmin are not connected.</p><h3>VTX Index</h3><p>Pending evaluation. Separate from rule-based offer fit.</p></Fold>}
+   {athlete&&<Fold title="Training summary"><TextPreview text={p.training||'No training data declared.'}/><p className="caption">Manually entered. Strava and Garmin are not connected.</p></Fold>}
    <Fold title="Contact"><p>{p.contact}</p>{p.website&&<a className="text-link" href={p.website} target="_blank" rel="noreferrer"><LinkIcon size={14}/> Website</a>}</Fold>
   </div>
  </div>;

@@ -15,7 +15,8 @@ type AuthRequest=Request & {user:Record<string,any>;session:Record<string,any>};
 const short=z.string().trim().min(1).max(300);
 const long=z.string().trim().min(1).max(6000);
 const money=z.number().min(0).max(1e8);
-const proposalSchema=z.object({value:money,startDate:date,endDate:date,terms:long,deliverables:z.array(z.object({title:short,due:date})).min(1).max(30)}).refine(v=>v.startDate<=v.endDate,'End date must follow start date').refine(v=>v.deliverables.every(d=>d.due>=v.startDate&&d.due<=v.endDate),'Deliverable dates must be within the agreement period');
+const collaborationSchema=z.object({startDate:date,endDate:date,terms:long,reviewDate:date.nullable().default(null),amount:money.nullable().default(null)}).refine(v=>v.startDate<=v.endDate,'End date must follow start date').refine(v=>!v.reviewDate||v.reviewDate>=v.startDate,'Review must not precede the start');
+const taskSchema=z.object({title:short,description:long,due:date,status:z.enum(['pending','submitted','changes_requested','approved']).default('pending'),evidenceUrl:url.default(''),note:z.string().trim().max(2000).default('')}).refine(v=>!['submitted','approved'].includes(v.status)||!!v.evidenceUrl,'Add evidence before marking a deliverable completed or submitted');
 
 export function createApp(db:DB,options:{origin?:string;secureCookie?:boolean}={}){
  const app=express(); const origin=options.origin||'http://127.0.0.1:3000';
@@ -66,7 +67,11 @@ export function createApp(db:DB,options:{origin?:string;secureCookie?:boolean}={
   check(a,404,'Application not found.');return a;
  }
  function sponsorship(req:AuthRequest,sid:string){
-  const s=one(db,`SELECT s.*,p.value,p.start_date,p.end_date,p.terms,p.deliverables AS agreed_deliverables,a.athlete_id,o.brand_id,o.title AS offer_title,o.type,ath.name AS athlete_name,b.name AS brand_name FROM sponsorships s JOIN proposals p ON p.id=s.proposal_id JOIN applications a ON a.id=s.application_id JOIN offers o ON o.id=a.offer_id JOIN users ath ON ath.id=a.athlete_id JOIN users b ON b.id=o.brand_id WHERE s.id=? AND (a.athlete_id=? OR o.brand_id=?)`,sid,req.user.id,req.user.id);
+  const s=one(db,`SELECT s.id,s.application_id,s.status,s.paid,s.payment_note,s.created_at,
+   COALESCE(s.start_date,p.start_date) AS start_date,COALESCE(s.end_date,p.end_date) AS end_date,
+   COALESCE(s.operational_terms,p.terms) AS terms,s.review_date,CASE WHEN s.operational_terms IS NULL THEN p.value ELSE s.amount END AS value,
+   a.athlete_id,o.brand_id,o.title AS offer_title,o.type,ath.name AS athlete_name,b.name AS brand_name
+   FROM sponsorships s JOIN proposals p ON p.id=s.proposal_id JOIN applications a ON a.id=s.application_id JOIN offers o ON o.id=a.offer_id JOIN users ath ON ath.id=a.athlete_id JOIN users b ON b.id=o.brand_id WHERE s.id=? AND (a.athlete_id=? OR o.brand_id=?)`,sid,req.user.id,req.user.id);
   check(s,404,'Sponsorship not found.');return s;
  }
  function offerRow(req:AuthRequest,o:Record<string,any>){
@@ -128,10 +133,15 @@ export function createApp(db:DB,options:{origin?:string;secureCookie?:boolean}={
  });
  route('get','/api/applications/:id',(req,res)=>{
   const a=application(req,String(req.params.id));
-  res.json({...a,athlete_profile:json(a.athlete_profile),brand_profile:json(a.brand_profile),events:all(db,'SELECT e.*,u.name AS actor_name FROM application_events e JOIN users u ON u.id=e.actor_id WHERE application_id=? ORDER BY e.created_at,e.rowid',a.id),proposals:all(db,'SELECT * FROM proposals WHERE application_id=? ORDER BY created_at DESC,rowid DESC',a.id).map(p=>({...p,deliverables:json(p.deliverables)})),sponsorshipId:one(db,'SELECT id FROM sponsorships WHERE application_id=?',a.id)?.id});
+  const offer=one(db,'SELECT * FROM offers WHERE id=?',a.offer_id)!;
+  const {budget:omittedBudget,offer_deliverables:omittedDeliverables,...safe}=a;
+  res.json({...safe,athlete_profile:json(a.athlete_profile),brand_profile:json(a.brand_profile),
+   offerFit:compatibility(json(a.athlete_profile),{sport:offer.sport,region:offer.region,values:json(offer.values_json),type:offer.type}),
+   events:all(db,'SELECT e.id,e.status,e.created_at,u.name AS actor_name FROM application_events e JOIN users u ON u.id=e.actor_id WHERE application_id=? ORDER BY e.created_at,e.rowid',a.id),
+   sponsorshipId:one(db,'SELECT id FROM sponsorships WHERE application_id=?',a.id)?.id});
  });
  route('patch','/api/applications/:id/status',(req,res)=>{
-  const a=application(req,String(req.params.id));const d=z.object({status:z.enum(['reviewing','shortlisted','negotiating','rejected','withdrawn']),note:z.string().trim().max(2000).default('')}).parse(req.body);
+  const a=application(req,String(req.params.id));const d=z.object({status:z.enum(['reviewing','shortlisted','rejected','withdrawn']),note:z.string().trim().max(2000).default('')}).parse(req.body);
   check(!['accepted','rejected','withdrawn'].includes(a.status),409,'This application is already closed.');
   if(req.user.role==='athlete')check(d.status==='withdrawn',403,'Athletes may only withdraw their own application.');else check(d.status!=='withdrawn',403,'Only the athlete can withdraw an application.');
   check(a.status!==d.status,409,'The application already has that status.');
@@ -144,60 +154,92 @@ export function createApp(db:DB,options:{origin?:string;secureCookie?:boolean}={
  route('post','/api/applications/:id/messages',(req,res)=>{
   const a=application(req,String(req.params.id));const {text}=z.object({text:long}).parse(req.body);const mid=id();run(db,'INSERT INTO messages(id,application_id,sender_id,text) VALUES (?,?,?,?)',mid,a.id,req.user.id,text);res.status(201).json({id:mid});
  });
- route('post','/api/applications/:id/proposals',(req,res)=>{
-  role(req,'brand');const a=application(req,String(req.params.id));check(!['accepted','rejected','withdrawn'].includes(a.status),409,'This application is already closed.');const d=proposalSchema.parse(req.body);const pid=id();
-  transaction(db,()=>{run(db,"UPDATE proposals SET status='superseded' WHERE application_id=? AND status='pending'",a.id);run(db,'INSERT INTO proposals(id,application_id,value,start_date,end_date,terms,deliverables,status) VALUES (?,?,?,?,?,?,?,?)',pid,a.id,d.value,d.startDate,d.endDate,d.terms,JSON.stringify(d.deliverables),'pending');run(db,"UPDATE applications SET status='proposed' WHERE id=?",a.id);event(a.id,req.user.id,'proposed','The brand sent agreement terms for the athlete to review.');});res.status(201).json({id:pid});
+ // Legacy proposal actions are retired; keep their URLs explicit for older clients.
+ route('post','/api/applications/:id/proposals',(_req,_res)=>{throw new HttpError(410,'Negotiation happens outside VTX. Open a collaboration from a selected athlete.');});
+ route('post','/api/proposals/:id/respond',(_req,_res)=>{throw new HttpError(410,'Proposal acceptance is retired. Agreements are signed outside VTX.');});
+ route('post','/api/applications/:id/collaboration',(req,res)=>{
+  const a=application(req,String(req.params.id));role(req,'brand');
+  check(['shortlisted','accepted'].includes(a.status),409,'Select the athlete before opening a collaboration.');
+  check(!one(db,'SELECT id FROM sponsorships WHERE application_id=?',a.id),409,'A collaboration already exists for this application.');
+  const d=collaborationSchema.parse(req.body),sid=id(),pid=id();
+  transaction(db,()=>{
+   // A private legacy snapshot satisfies existing foreign keys; it is never a sent proposal.
+   run(db,'INSERT INTO proposals(id,application_id,value,start_date,end_date,terms,deliverables,status) VALUES (?,?,?,?,?,?,?,?)',pid,a.id,d.amount??0,d.startDate,d.endDate,d.terms,'[]','accepted');
+   run(db,'INSERT INTO sponsorships(id,application_id,proposal_id,start_date,end_date,operational_terms,review_date,amount) VALUES (?,?,?,?,?,?,?,?)',sid,a.id,pid,d.startDate,d.endDate,d.terms,d.reviewDate,d.amount);
+   run(db,"UPDATE proposals SET status='superseded' WHERE application_id=? AND status='pending'",a.id);
+   run(db,"UPDATE applications SET status='accepted' WHERE id=?",a.id);
+   event(a.id,req.user.id,'accepted','The brand opened collaboration tracking. Signing takes place outside VTX.');
+  });res.status(201).json({id:sid});
  });
- route('post','/api/proposals/:id/respond',(req,res)=>{
-  role(req,'athlete');const p=one(db,'SELECT * FROM proposals WHERE id=?',String(req.params.id));check(p,404,'Proposal not found.');const a=application(req,p.application_id);const {accept}=z.object({accept:z.boolean()}).parse(req.body);
-  check(p.status==='pending'&&a.status==='proposed',409,'This proposal is no longer awaiting a response.');const sid=id();
-  transaction(db,()=>{run(db,'UPDATE proposals SET status=? WHERE id=?',accept?'accepted':'declined',p.id);run(db,'UPDATE applications SET status=? WHERE id=?',accept?'accepted':'negotiating',a.id);event(a.id,req.user.id,accept?'accepted':'negotiating',accept?'The athlete accepted these terms. Sponsorship activated. This is not an electronic signature.':'The athlete requested further negotiation.');
-   if(accept){run(db,'INSERT INTO sponsorships(id,application_id,proposal_id) VALUES (?,?,?)',sid,a.id,p.id);for(const d of json(p.deliverables))run(db,'INSERT INTO deliverables(id,sponsorship_id,title,due,status) VALUES (?,?,?,?,?)',id(),sid,d.title,d.due,'pending');}
-  });res.json({sponsorshipId:accept?sid:null});
- });
+ function visibleCollaboration(req:AuthRequest,sid:string){
+  const s=sponsorship(req,sid),brand=req.user.role==='brand';
+  const {terms,value,paid,payment_note,review_date,...shared}=s;
+  return {...shared,...(brand?{terms,value,paid,payment_note,review_date}:{}),
+   deliverables:all(db,'SELECT * FROM deliverables WHERE sponsorship_id=? ORDER BY due,rowid',sid),
+   contracts:brand?all(db,'SELECT id,filename,note,created_at,uploaded_by FROM contracts WHERE sponsorship_id=? ORDER BY created_at DESC',sid):[],
+   results:brand?all(db,'SELECT r.*,u.name AS author_name FROM results r JOIN users u ON u.id=r.author_id WHERE sponsorship_id=? ORDER BY date DESC',sid):[]};
+ }
  route('get','/api/sponsorships',(req,res)=>{
   const ids=all(db,'SELECT s.id FROM sponsorships s JOIN applications a ON a.id=s.application_id JOIN offers o ON o.id=a.offer_id WHERE a.athlete_id=? OR o.brand_id=? ORDER BY s.created_at DESC',req.user.id,req.user.id);
-  res.json(ids.map(({id:sid})=>({...sponsorship(req,sid),deliverables:all(db,'SELECT * FROM deliverables WHERE sponsorship_id=? ORDER BY due,rowid',sid),contracts:all(db,'SELECT id,filename,note,created_at,uploaded_by FROM contracts WHERE sponsorship_id=? ORDER BY created_at DESC',sid),results:all(db,'SELECT r.*,u.name AS author_name FROM results r JOIN users u ON u.id=r.author_id WHERE sponsorship_id=? ORDER BY date DESC',sid)})));
+  res.json(ids.map(({id:sid})=>visibleCollaboration(req,sid)));
+ });
+ route('get','/api/sponsorships/:id',(req,res)=>res.json(visibleCollaboration(req,String(req.params.id))));
+ route('put','/api/sponsorships/:id/agreement',(req,res)=>{
+  const s=sponsorship(req,String(req.params.id));role(req,'brand');const d=collaborationSchema.parse(req.body);
+  check(!one(db,'SELECT id FROM deliverables WHERE sponsorship_id=? AND (due<? OR due>?)',s.id,d.startDate,d.endDate),422,'Existing deliverable dates must remain within the collaboration period.');
+  run(db,'UPDATE sponsorships SET start_date=?,end_date=?,operational_terms=?,review_date=?,amount=? WHERE id=?',d.startDate,d.endDate,d.terms,d.reviewDate,d.amount,s.id);res.json({ok:true});
  });
  route('patch','/api/sponsorships/:id',(req,res)=>{
-  role(req,'brand');const s=sponsorship(req,String(req.params.id));const d=z.object({status:z.enum(['active','completed']),paid:money,paymentNote:z.string().trim().max(2000)}).parse(req.body);
-  check(d.paid<=s.value,422,'Recorded payment cannot exceed the agreed value.');
-  if(d.status==='completed')check(!one(db,"SELECT id FROM deliverables WHERE sponsorship_id=? AND status<>'approved'",s.id),409,'Approve all deliverables before completing the sponsorship.');
-  run(db,'UPDATE sponsorships SET status=?,paid=?,payment_note=? WHERE id=?',d.status,d.paid,d.paymentNote,s.id);res.json({ok:true});
+  const s=sponsorship(req,String(req.params.id));role(req,'brand');const d=z.object({status:z.enum(['active','completed']),paid:money.optional(),paymentNote:z.string().trim().max(2000).optional()}).parse(req.body);
+  if(d.paid!==undefined&&s.value!==null)check(d.paid<=s.value,422,'Recorded payment cannot exceed the recorded amount.');
+  if(d.status==='completed')check(!one(db,"SELECT id FROM deliverables WHERE sponsorship_id=? AND status<>'approved'",s.id),409,'Complete all deliverables before closing the collaboration.');
+  run(db,'UPDATE sponsorships SET status=?,paid=?,payment_note=? WHERE id=?',d.status,d.paid??s.paid,d.paymentNote??s.payment_note,s.id);res.json({ok:true});
+ });
+ route('post','/api/sponsorships/:id/deliverables',(req,res)=>{
+  const s=sponsorship(req,String(req.params.id));role(req,'brand');check(s.status==='active',409,'This collaboration is completed.');const d=taskSchema.parse(req.body);
+  check(d.due>=s.start_date&&d.due<=s.end_date,422,'The deadline must be within the collaboration period.');const did=id();
+  run(db,'INSERT INTO deliverables(id,sponsorship_id,title,description,due,status,evidence_url,note) VALUES (?,?,?,?,?,?,?,?)',did,s.id,d.title,d.description,d.due,d.status,d.evidenceUrl,d.note);res.status(201).json({id:did});
+ });
+ route('get','/api/deliverables/:id',(req,res)=>{
+  const d=one(db,'SELECT * FROM deliverables WHERE id=?',String(req.params.id));check(d,404,'Deliverable not found.');sponsorship(req,d.sponsorship_id);res.json(d);
  });
  route('patch','/api/deliverables/:id',(req,res)=>{
-  const d=one(db,'SELECT * FROM deliverables WHERE id=?',String(req.params.id));check(d,404,'Deliverable not found.');const s=sponsorship(req,d.sponsorship_id);check(s.status==='active',409,'This sponsorship is completed.');
-  if(req.user.role==='athlete'){
-   const data=z.object({evidenceUrl:url.refine(v=>!!v,'Add an evidence link'),note:z.string().trim().max(2000)}).parse(req.body);check(d.status!=='approved',409,'This deliverable is already approved.');
-   run(db,"UPDATE deliverables SET status='submitted',evidence_url=?,note=?,review_note='',updated_at=? WHERE id=?",data.evidenceUrl,data.note,new Date().toISOString(),d.id);
-  }else{
-   const data=z.object({status:z.enum(['approved','changes_requested']),reviewNote:z.string().trim().max(2000)}).parse(req.body);check(d.status==='submitted',409,'The athlete must submit evidence before review.');check(data.status!=='changes_requested'||!!data.reviewNote,422,'Explain which changes are needed.');
-   run(db,'UPDATE deliverables SET status=?,review_note=?,updated_at=? WHERE id=?',data.status,data.reviewNote,new Date().toISOString(),d.id);
-  }res.json({ok:true});
+  const d=one(db,'SELECT * FROM deliverables WHERE id=?',String(req.params.id));check(d,404,'Deliverable not found.');const s=sponsorship(req,d.sponsorship_id);role(req,'brand');check(s.status==='active',409,'This collaboration is completed.');
+  const data=taskSchema.parse(req.body);check(data.due>=s.start_date&&data.due<=s.end_date,422,'The deadline must be within the collaboration period.');
+  run(db,'UPDATE deliverables SET title=?,description=?,due=?,status=?,evidence_url=?,note=?,updated_at=? WHERE id=?',data.title,data.description,data.due,data.status,data.evidenceUrl,data.note,new Date().toISOString(),d.id);res.json({ok:true});
+ });
+ route('get','/api/funding-campaigns',(req,res)=>{
+  role(req,'brand');res.json(all(db,"SELECT f.*,(SELECT COUNT(*) FROM campaign_interest i WHERE i.campaign_id=f.id AND i.brand_id=?) AS interested FROM funding_campaigns f WHERE f.status='active' AND f.deadline>=? ORDER BY f.deadline",req.user.id,today()));
+ });
+ route('post','/api/funding-campaigns/:id/interest',(req,res)=>{
+  role(req,'brand');const c=one(db,"SELECT id FROM funding_campaigns WHERE id=? AND status='active' AND deadline>=?",String(req.params.id),today());check(c,404,'Active campaign not found.');
+  const d=z.object({interested:z.boolean()}).parse(req.body);
+  if(d.interested)run(db,'INSERT OR IGNORE INTO campaign_interest(campaign_id,brand_id) VALUES (?,?)',c.id,req.user.id);else run(db,'DELETE FROM campaign_interest WHERE campaign_id=? AND brand_id=?',c.id,req.user.id);
+  res.json({ok:true});
  });
  const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:5*1024*1024,files:1,fields:1,fieldSize:3000}});
  app.post('/api/sponsorships/:id/contracts',upload.single('file'),(request,res)=>{
-  const req=request as AuthRequest;const s=sponsorship(req,String(req.params.id));const file=req.file;
+  const req=request as AuthRequest;const s=sponsorship(req,String(req.params.id));role(req,'brand');const file=req.file;
   check(file&&file.buffer.subarray(0,5).toString()==='%PDF-'&&file.mimetype==='application/pdf',422,'Choose a PDF document (up to 5 MB).');
   const note=z.string().trim().min(1).max(2000).parse(req.body.note);const cid=id();
   const filename=file.originalname.replace(/[^a-zA-Z0-9 ._-]/g,'_').slice(0,160)||'contract.pdf';
   run(db,'INSERT INTO contracts(id,sponsorship_id,uploaded_by,filename,document,note) VALUES (?,?,?,?,?,?)',cid,s.id,req.user.id,filename,file.buffer,note);res.status(201).json({id:cid});
  });
  route('get','/api/contracts/:id/download',(req,res)=>{
-  const c=one(db,'SELECT * FROM contracts WHERE id=?',String(req.params.id));check(c,404,'Document not found.');sponsorship(req,c.sponsorship_id);
+  const c=one(db,'SELECT * FROM contracts WHERE id=?',String(req.params.id));check(c,404,'Document not found.');sponsorship(req,c.sponsorship_id);role(req,'brand');
   res.set({'Content-Type':'application/pdf','Content-Disposition':`attachment; filename="${c.filename}"`,'Content-Security-Policy':"default-src 'none'; sandbox"});res.send(Buffer.from(c.document));
  });
  route('post','/api/sponsorships/:id/results',(req,res)=>{
-  const s=sponsorship(req,String(req.params.id));const d=z.object({date,reach:z.number().int().min(0).max(1e10),engagements:z.number().int().min(0).max(1e10),sales:money,cost:money,source:short,note:z.string().trim().max(2000)}).parse(req.body);
+  const s=sponsorship(req,String(req.params.id));role(req,'brand');const d=z.object({date,reach:z.number().int().min(0).max(1e10),engagements:z.number().int().min(0).max(1e10),sales:money,cost:money,source:short,note:z.string().trim().max(2000)}).parse(req.body);
   check(d.date<=today(),422,'Results cannot be dated in the future.');check(!one(db,'SELECT id FROM results WHERE sponsorship_id=? AND date=?',s.id,d.date),409,'A report already exists for that date. Use a different reporting period to avoid double counting.');
   const rid=id();run(db,'INSERT INTO results(id,sponsorship_id,author_id,date,reach,engagements,sales,cost,source,note) VALUES (?,?,?,?,?,?,?,?,?,?)',rid,s.id,req.user.id,d.date,d.reach,d.engagements,d.sales,d.cost,d.source,d.note);res.status(201).json({id:rid});
  });
  route('get','/api/dashboard',(req,res)=>{
   const isBrand=req.user.role==='brand';
   const apps=all(db,'SELECT a.status,COUNT(*) AS count FROM applications a JOIN offers o ON o.id=a.offer_id WHERE '+(isBrand?'o.brand_id=?':'a.athlete_id=?')+' GROUP BY a.status',req.user.id);
-  const deals=one(db,'SELECT COUNT(*) AS count,COALESCE(SUM(p.value),0) AS value,COALESCE(SUM(s.paid),0) AS paid FROM sponsorships s JOIN proposals p ON p.id=s.proposal_id JOIN applications a ON a.id=s.application_id JOIN offers o ON o.id=a.offer_id WHERE '+(isBrand?'o.brand_id=?':'a.athlete_id=?')+" AND s.status='active'",req.user.id);
+  const deals=one(db,'SELECT COUNT(*) AS count,COALESCE(SUM(CASE WHEN s.operational_terms IS NULL THEN p.value ELSE s.amount END),0) AS value,COALESCE(SUM(s.paid),0) AS paid FROM sponsorships s JOIN proposals p ON p.id=s.proposal_id JOIN applications a ON a.id=s.application_id JOIN offers o ON o.id=a.offer_id WHERE '+(isBrand?'o.brand_id=?':'a.athlete_id=?')+" AND s.status='active'",req.user.id);
   const results=one(db,'SELECT COALESCE(SUM(r.reach),0) AS reach,COALESCE(SUM(r.engagements),0) AS engagements,COALESCE(SUM(r.sales),0) AS sales,COALESCE(SUM(r.cost),0) AS cost FROM results r JOIN sponsorships s ON s.id=r.sponsorship_id JOIN applications a ON a.id=s.application_id JOIN offers o ON o.id=a.offer_id WHERE '+(isBrand?'o.brand_id=?':'a.athlete_id=?'),req.user.id);
-  res.json({applications:apps,deals,results,views:one(db,'SELECT COUNT(*) AS count FROM profile_views WHERE target_id=?',req.user.id)!.count,saved:one(db,'SELECT COUNT(*) AS count FROM saved_profiles WHERE target_id=?',req.user.id)!.count});
+  res.json({applications:apps,deals:isBrand?deals:{count:deals!.count},results:isBrand?results:{reach:0,engagements:0,sales:0,cost:0},views:one(db,'SELECT COUNT(*) AS count FROM profile_views WHERE target_id=?',req.user.id)!.count,saved:one(db,'SELECT COUNT(*) AS count FROM saved_profiles WHERE target_id=?',req.user.id)!.count});
  });
  app.use('/api',(_req,res)=>res.status(404).json({error:'Endpoint not found.'}));
  app.use((err:Error, _req:Request,res:Response,_next:NextFunction)=>{

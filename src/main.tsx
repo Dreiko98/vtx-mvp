@@ -5,4 +5,5 @@ import App from './App';
 import './styles.css';
 import './workspace.css';
 import './login.css';
+import './navigation-detail.css';
 createRoot(document.getElementById('root')!).render(<React.StrictMode><BrowserRouter><App/></BrowserRouter></React.StrictMode>);
