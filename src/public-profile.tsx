@@ -1,33 +1,24 @@
-import {MapPin,Link as LinkIcon} from 'lucide-react';
+import {MapPin,ExternalLink,Trophy,Activity,Users,Handshake,Compass,Instagram,Globe,Heart} from 'lucide-react';
 import {VtxIndex} from './vtx-index';
 import type {Person} from './domain';
-import {Fold,Monogram,TextPreview,number} from './ui';
+import {Monogram,number} from './ui';
 
 export function PublicProfile({person,compact=false}:{person:Person;compact?:boolean}){
- const p=person.profile,athlete=person.role==='athlete';
- return <div className={'public-profile simple-profile '+(compact?'compact':'')} data-profile>
-  <div className="social-profile-cover" aria-hidden="true"/><div className="profile-identity social-profile-identity">{p.photoUrl?<img className="profile-avatar" src={p.photoUrl} alt={person.name+' profile'} referrerPolicy="no-referrer"/>:<Monogram name={person.name} round={athlete}/>}<div><h2>{person.name}</h2><p>{athlete?p.sports.join(' / ')||'Sports not added':p.sector}</p><p className="location"><MapPin size={15}/>{[p.location,p.region].filter(Boolean).join(', ')||'Location not added'}{athlete&&p.level&&` / ${p.level}`}</p></div></div>
-  <div className="profile-bio"><TextPreview text={p.bio||'Add a short bio to tell your story.'}/></div>
-  {(p.tags||[]).length>0&&<div className="tags profile-tags">{p.tags.map(tag=><span key={tag}>{tag}</span>)}</div>}
-  {athlete&&<VtxIndex profile={p} evaluation={person.index}/>}
-  <div className="profile-sections">
-   {athlete&&<Fold title={`Race results (${p.competitions.length})`}>
-    {p.competitions.map((c,i)=><div className="race-row" key={i}><span className="race-year">{c.year}</span><div><strong>{c.name}</strong><p>{c.result}</p>{c.sport&&<span className="badge draft">{c.sport}</span>}{c.url&&<a href={c.url} target="_blank" rel="noreferrer" className="text-link">Source</a>}</div></div>)}
-   </Fold>}
-   <Fold title={`Socials & audience (${p.socials.length})`}>
-    {p.socials.map((s,i)=><div className="social-row" key={i}><div><strong>{s.network}</strong><p>{s.handle}</p>{s.url&&<a href={s.url} target="_blank" rel="noreferrer" className="text-link">Profile link</a>}</div><div><strong>{number(s.followers)}</strong>{s.engagement>0&&<small>{s.engagement.toFixed(1)}% engagement</small>}</div></div>)}
-    <TextPreview text={p.audience}/><p className="caption">Manually declared figures. No networks are connected.</p>
-   </Fold>
-   <Fold title={`Partnership experience (${p.experience.length})`}>
-    {p.experience.map((s,i)=><div className="experience-row" key={i}><h3>{s.name}</h3><p>{s.role} · {s.period}</p><TextPreview text={s.description}/></div>)}
-    {!p.experience.length&&<p className="muted">No experience listed.</p>}
-   </Fold>
-   <Fold title="Partnership preferences">
-    <p>{p.lookingFor.join(' · ')}</p><p>{p.availability}</p><h3>Values</h3><div className="tags">{p.values.map(v=><span key={v}>{v}</span>)}</div>
-    {!athlete&&<p>Team: {p.teamSize||'Independent'} · Sports: {p.sports.join(' · ')}</p>}
-   </Fold>
-   {athlete&&<Fold title="Training summary"><TextPreview text={p.training||'No training data declared.'}/><p className="caption">Manually entered. Strava and Garmin are not connected.</p></Fold>}
-   <Fold title="Contact"><p>{p.contact}</p>{p.website&&<a className="text-link" href={p.website} target="_blank" rel="noreferrer"><LinkIcon size={14}/> Website</a>}</Fold>
-  </div>
- </div>;
+ const p=person.profile,athlete=person.role==='athlete',location=[p.location,p.region].filter(Boolean).join(', ');
+ return <article className={'public-profile simple-profile profile-story '+(compact?'compact':'')} data-profile>
+  <header className="story-hero"><div className="story-hero-image"/><div className="story-hero-caption"><span>{athlete?'The athlete behind the performance':'The people behind the brand'}</span><div className="story-sports">{p.sports.map(s=><span key={s}>{s}</span>)}</div></div></header>
+  <div className="story-identity"><div className="story-avatar">{p.photoUrl?<img src={p.photoUrl} alt={person.name+' profile'} referrerPolicy="no-referrer"/>:<Monogram name={person.name} round={athlete}/>}</div><div className="story-name"><span className="eyebrow">{athlete?p.level||'Athlete':p.sector||'Brand'}</span><h2>{person.name}</h2>{p.headline&&<p>{p.headline}</p>}{location&&<span className="story-location"><MapPin size={16}/>{location}</span>}</div></div>
+  {(p.tags||[]).length>0&&<div className="tags story-tags">{p.tags.map(tag=><span key={tag}>{tag}</span>)}</div>}
+  <div className="story-layout"><div className="story-main">
+   <section className="story-section story-about"><div className="story-section-heading"><span className="story-icon"><Compass size={21}/></span><div><span className="eyebrow">A little more than a result</span><h3>{athlete?'My story':'Our story'}</h3></div></div><p className="story-bio pre-line">{p.bio||'A new chapter. This profile is still being built.'}</p>{p.values.length>0&&<div className="story-values"><span>What matters to {athlete?'me':'us'}</span><div>{p.values.map(value=><span key={value}><Heart size={13}/>{value}</span>)}</div></div>}</section>
+   {athlete&&<section className="story-section"><div className="story-section-heading"><span className="story-icon"><Trophy size={21}/></span><div><span className="eyebrow">On the start line</span><h3>Race highlights</h3></div></div>{p.competitions.length?<div className="race-highlight-grid">{p.competitions.map((c,i)=><article className="race-highlight" key={i}><div className="row"><span className="race-season">{c.year}</span>{c.sport&&<span className="race-discipline">{c.sport}</span>}</div><h4>{c.name}</h4><strong className="race-result">{c.result}</strong>{c.url&&<a href={c.url} target="_blank" rel="noreferrer" className="text-link">View result <ExternalLink size={14}/></a>}</article>)}</div>:<p className="story-empty">The next start line is a chance to write the first race story.</p>}</section>}
+   {athlete&&<section className="story-section story-training"><div className="story-section-heading"><span className="story-icon"><Activity size={21}/></span><div><span className="eyebrow">The work between race days</span><h3>Training journal</h3></div></div><p className="pre-line">{p.training||'No training summary added yet.'}</p><small>Manually declared. Strava and Garmin are not connected.</small></section>}
+   <section className="story-section"><div className="story-section-heading"><span className="story-icon"><Users size={21}/></span><div><span className="eyebrow">Beyond the finish line</span><h3>Community & social</h3></div></div>{p.audience&&<p className="story-audience">{p.audience}</p>}<div className="social-highlight-grid">{p.socials.map((s,i)=><article className="social-highlight" key={i}><div className="row left"><span className="social-network-icon">{s.network.toLowerCase()==='instagram'?<Instagram size={23}/>:s.network.toLowerCase()==='strava'?<Activity size={23}/>:<Globe size={23}/>}</span><div><h4>{s.network}</h4><span>{s.handle}</span></div></div><div className="social-declared"><span><strong>{number(s.followers)}</strong><small>declared followers</small></span>{s.engagement>0&&<span><strong>{s.engagement.toFixed(1)}%</strong><small>declared engagement</small></span>}</div>{s.url&&<a href={s.url} target="_blank" rel="noreferrer" className="text-link">Visit profile <ExternalLink size={14}/></a>}</article>)}</div>{!p.socials.length&&<p className="story-empty">No social profiles shared yet.</p>}<p className="caption">Manually declared figures. External networks are not connected.</p></section>
+   <section className="story-section"><div className="story-section-heading"><span className="story-icon"><Handshake size={21}/></span><div><span className="eyebrow">Built together</span><h3>Partnership experience</h3></div></div><div className="experience-timeline">{p.experience.map((e,i)=><article key={i}><Monogram name={e.name}/><div><span className="experience-period">{e.period}</span><h4>{e.name}</h4><strong>{e.role}</strong><p>{e.description}</p></div></article>)}</div>{!p.experience.length&&<p className="story-empty">Open to the first partnership that feels right.</p>}</section>
+  </div><aside className="story-aside" aria-label="Profile details">
+   {athlete&&<VtxIndex profile={p} evaluation={person.index}/>}
+   <section className="story-preferences"><span className="eyebrow">Let’s work together</span><h3>{athlete?'Open to':'Our partnerships'}</h3><div className="story-support-types">{p.lookingFor.map(type=><span key={type}>{type}</span>)}</div><p>{p.availability||'Partnership availability not specified.'}</p>{!athlete&&p.teamSize&&<p>Team: {p.teamSize}</p>}<p className="caption">Declared preferences; not a current offer.</p></section>
+   {(p.contact||p.website)&&<section className="story-contact"><h3>Stay in touch</h3>{p.contact&&<p>{p.contact}</p>}{p.website&&<a className="text-link" href={p.website} target="_blank" rel="noreferrer">Website <ExternalLink size={14}/></a>}</section>}
+  </aside></div>
+ </article>;
 }
