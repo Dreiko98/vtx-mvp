@@ -3,7 +3,7 @@ import {seedDemoIndex,markSeededDemoReports} from './demo-index.ts';
 import type { Profile } from '../src/domain.ts';
 
 export const DEMO_PASSWORD='DemoVTX2026!';
-const base:Profile={headline:'',location:'',region:'Spain',bio:'',sports:[],values:['Sustainability','Community'],website:'https://example.com',contact:'',availability:'Available for the 2027 season',lookingFor:['Ambassador','Product','Content','Event','Sponsorship'],socials:[],audience:'',training:'',competitions:[],experience:[],sector:'',teamSize:'',level:'Semi-pro'};
+const base:Profile={tags:[],photoUrl:'',headline:'',location:'',region:'Spain',bio:'',sports:[],values:['Sustainability','Community'],website:'https://example.com',contact:'',availability:'Available for the 2027 season',lookingFor:['Ambassador','Product','Content','Event','Sponsorship'],socials:[],audience:'',training:'',competitions:[],experience:[],sector:'',teamSize:'',level:'Semi-pro'};
 const athletes=[
  ['lucia','Lucía Ferrer','Valencia','Triathlon','Trail running'],['marta','Marta Soler','Barcelona','Triathlon','Swimming'],
  ['iker','Iker Soto','Pamplona','Trail running','Ultra trail'],['sofia','Sofía Llorens','Andorra','Ultra trail','Trail running'],

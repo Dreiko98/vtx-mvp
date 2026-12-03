@@ -3,28 +3,42 @@ import { z } from 'zod';
 export const sports = ['Trail running','Road running','Triathlon','Cycling','Swimming','Ultra trail','Climbing'] as const;
 export const offerTypes = ['Ambassador','Product','Content','Event','Sponsorship'] as const;
 export const values = ['Sustainability','Community','Performance',"Women’s sport",'Adventure','Inclusion'];
+export const tagCatalog=[...sports,'Vegan','Vegetarian','Sustainability','Community','Adventure','Women in sport'] as const;
+const optionalText=z.string().trim().max(300).default('');
 const text = z.string().trim().min(1).max(300);
 const long = z.string().trim().min(1).max(6000);
 export const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(s => !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().slice(0,10) === s, 'Use a valid date');
 export const url = z.string().trim().max(1000).refine(v => !v || /^https?:\/\//i.test(v) && URL.canParse(v), 'Use an http or https URL');
 export const profileSchema = z.object({
- headline: text, location: text, region: text, bio: long, sports: z.array(text).min(1).max(12), values: z.array(text).min(1).max(12),
- website: url, contact: text, availability: text, lookingFor: z.array(text).min(1).max(8),
+ headline: optionalText, location: optionalText, region: text, bio: z.string().trim().max(6000).default(''), sports: z.array(text).min(1).max(12), values: z.array(text).min(1).max(12),
+ website: url, contact: optionalText, availability: optionalText, lookingFor: z.array(text).min(1).max(8),
  socials: z.array(z.object({network:text,handle:text,url,followers:z.number().int().min(0).max(1e9),engagement:z.number().min(0).max(100)})).max(8),
  audience: z.string().max(1000), training: z.string().max(1500),
- competitions: z.array(z.object({year:z.number().int().min(1950).max(2100),name:text,result:text,url})).max(40),
+ competitions: z.array(z.object({year:z.number().int().min(1950).max(2100),name:text,result:text,url,sport:z.string().max(100).optional()})).max(40),
  experience: z.array(z.object({name:text,role:text,period:text,description:z.string().max(2000)})).max(20),
+ tags:z.array(z.enum(tagCatalog)).max(12).default([]),photoUrl:url.default(''),
  sector: z.string().max(300), teamSize: z.string().max(100), level: z.string().max(100)
 });
+export const profileDraftSchema=profileSchema.extend({region:z.string().trim().max(300),sports:z.array(text).max(12),values:z.array(text).max(12),lookingFor:z.array(text).max(8)});
+export function emptyProfile(){return profileDraftSchema.parse({headline:'',location:'',region:'',bio:'',sports:[],values:[],website:'',contact:'',availability:'',lookingFor:[],socials:[],audience:'',training:'',competitions:[],experience:[],sector:'',teamSize:'',level:''});}
 export type Profile = z.infer<typeof profileSchema>;
 export interface DemoIndexEvaluation {kind:'synthetic-example';score:number;dimensions:Record<'TPI'|'API'|'SPI',{score:number;note:string}>;source:string}
 export interface Person {id:string;name:string;role:'athlete'|'brand';profile:Profile;index?:DemoIndexEvaluation;saved?:boolean;views?:number}
-export interface User extends Person {email:string}
+export interface User extends Person {email:string;onboarding?:{step:number;complete:boolean}}
 export const searchText=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 export const offerSchema = z.object({title:text,description:long,sport:z.enum([...sports,'Any endurance']),region:text,values:z.array(text).min(1).max(12),type:z.enum(offerTypes),budget:z.number().min(0).max(1e8),deadline:date,startDate:date,endDate:date,deliverables:long,status:z.enum(['draft','published','closed'])}).refine(v=>v.startDate<=v.endDate,{message:'End date must follow start date',path:['endDate']}).refine(v=>v.deadline<=v.endDate,{message:'Deadline must be before the end date',path:['deadline']});
 export type OfferInput = z.infer<typeof offerSchema>;
 export interface Offer extends OfferInput {id:string;brandId:string;brandName:string;brandProfile:Profile;createdAt:string;applicationCount:number;myApplicationId?:string;myStatus?:string;match?:Match}
 export interface Match {score:number;factors:{label:string;points:number;maximum:number;reason:string}[];source:string}
+export function hasOfferFitData(profile:Partial<Profile>){
+ return !!profile.region?.trim()&&[profile.sports,profile.values,profile.lookingFor].every(items=>Array.isArray(items)&&items.length>0&&items.every(v=>typeof v==='string'&&!!v.trim()));
+}
+export function offerFit(profile:Profile,offer:Pick<Offer,'sport'|'region'|'values'|'type'>):Match|undefined{
+ return hasOfferFitData(profile)?compatibility(profile,offer):undefined;
+}
+export function compareOfferFit(a?:Match,b?:Match){return !a?(b?1:0):!b?-1:b.score-a.score;}
+// Match the existing Score component thresholds; this is offer fit, never an athlete Index.
+export function offerFitLabel(match?:Match){return match?`${match.score>=80?'Strong fit':match.score>=60?'Moderate fit':'Limited fit'} · ${match.score}%`:'Not enough profile data';}
 export function compatibility(profile:Profile, offer:Pick<Offer,'sport'|'region'|'values'|'type'>):Match {
  const sport = offer.sport==='Any endurance'||profile.sports.includes(offer.sport);
  const region = offer.region.toLowerCase()==='anywhere'||profile.region.toLowerCase()===offer.region.toLowerCase();

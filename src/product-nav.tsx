@@ -21,7 +21,7 @@ export function ProductNav({user,unread,onLogout}:{user:User;unread:number;onLog
   }};
   document.addEventListener('keydown',key);return()=>document.removeEventListener('keydown',key);
  },[mobile,open]);
- const groups=[{label:'Workspace',items:[['/home','Home',Home],['/sponsorships','Sponsorships',Handshake],['/applications','Applications',ClipboardList],['/results','Results',ChartNoAxesCombined],['/messages','Messages',MessageCircle]]},
+ const groups=user.role==='athlete'?[{label:'Your journey',items:[['/home','Home',Home],['/profile','Profile',UserRound],['/offers','Opportunities',Briefcase],['/applications','Applications',ClipboardList],['/sponsorships','Sponsorships',Handshake]]},{label:'Tools',items:[['/messages','Messages',MessageCircle],['/results','Results',ChartNoAxesCombined],['/discover','Brands',Compass]]}]:[{label:'Workspace',items:[['/home','Home',Home],['/sponsorships','Sponsorships',Handshake],['/applications','Applications',ClipboardList],['/results','Results',ChartNoAxesCombined],['/messages','Messages',MessageCircle]]},
   {label:'Discover',items:[['/offers',user.role==='brand'?'Open Calls':'Opportunities',Briefcase],['/discover',user.role==='brand'?'Athletes':'Brands',Compass],...(user.role==='brand'?[['/campaigns','Funding campaigns',Heart]]:[])]},
   {label:'You',items:[['/profile','Profile',UserRound]]}];
  return <>
@@ -31,7 +31,7 @@ export function ProductNav({user,unread,onLogout}:{user:User;unread:number;onLog
    <div className="rail-brand"><span className="rail-mark">VT<span>X</span></span><span className="nav-label">ATHLETE</span><button className="rail-close icon-button" aria-label="Close navigation" onClick={()=>{setOpen(false);toggle.current?.focus();}}><X size={20}/></button></div>
    <button className="rail-pin" aria-label={pinned?'Unpin navigation':'Pin navigation open'} aria-pressed={pinned} onClick={()=>setPinned(!pinned)}>{pinned?<PinOff size={20}/>:<Pin size={20}/>}<span className="nav-label">{pinned?'Unpin menu':'Keep menu open'}</span></button>
    <nav aria-label="Main navigation">{groups.map(g=><div className="rail-group" key={g.label}><span className="rail-group-label nav-label">{g.label}</span>{g.items.map(([to,label,Icon]:any)=><NavLink key={to} to={to} aria-label={label} title={label} onClick={()=>setOpen(false)}><Icon size={21}/><span className="nav-label">{label}</span>{to==='/messages'&&unread>0&&<b className="rail-unread" aria-label={`${unread} unread`}>{unread}</b>}</NavLink>)}</div>)}</nav>
-   <div className="rail-account"><details className="rail-account-menu"><summary aria-label={`Account: ${user.name}`} title="Account menu"><Monogram name={user.name} round/><span className="nav-label">{user.name}</span><ChevronDown size={16} className="nav-label"/></summary><div className="rail-account-options"><small>Synthetic demo account</small><button onClick={onLogout}><LogOut size={18}/> Sign Out</button></div></details></div>
+   <div className="rail-account"><details className="rail-account-menu"><summary aria-label={`Account: ${user.name}`} title="Account menu"><Monogram name={user.name} round/><span className="nav-label">{user.name}</span><ChevronDown size={16} className="nav-label"/></summary><div className="rail-account-options"><small>{user.email.endsWith('@vtx.test')?'Synthetic demo account':user.role==='athlete'?'Athlete account':'Brand account'}</small><button onClick={onLogout}><LogOut size={18}/> Sign Out</button></div></details></div>
   </aside>
  </>;
 }

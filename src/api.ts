@@ -1,3 +1,6 @@
+let sessionKey='';
+export const setAnimationSession=(value:string)=>{sessionKey=value;};
+export const getAnimationSession=()=>sessionKey;
 let csrf='';
 export function setCsrf(value:string){csrf=value;}
 export async function api<T=any>(path:string,method='GET',body?:unknown):Promise<T>{

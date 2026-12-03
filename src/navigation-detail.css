@@ -1,4 +1,4 @@
-/* Persistent orientation. Hover expansion overlays; only an explicit pin changes the rail reservation. */
+/* Navigation reservation follows expansion on desktop; mobile uses a drawer. */
 .product-shell{display:block}
 .product-shell>.main-column{margin-left:76px;width:auto;min-width:0}
 .product-shell:has(.nav-rail[data-pinned=true])>.main-column{margin-left:248px}
@@ -61,7 +61,7 @@
 .home-greeting{position:relative;isolation:isolate;overflow:hidden;display:flex;justify-content:space-between;align-items:center;background:#292522;color:#fff9ed;border-radius:7px;padding:34px 40px;margin-bottom:30px;border-left:5px solid #df3927;min-height:180px}
 .home-greeting h1{font-size:3.3rem;line-height:1.1;margin:10px 0}.home-greeting p{color:#e3dbcf;font-size:1.1rem;margin:12px 0 0}.home-greeting .eyebrow{color:#d8c6ad}.greeting-emblem{font-size:6rem;letter-spacing:-.05em;font-weight:800;opacity:.13;transform:rotate(-8deg);padding-left:20px}
 
-@media(max-width:1050px) and (min-width:761px){.master-detail{grid-template-columns:minmax(215px,.85fr) minmax(0,1.35fr)}.product-shell .split-page{padding:22px 18px}.detail-pane{padding:24px}.master-item{padding:18px 15px}.product-shell:has(.nav-rail[data-pinned=true])>.main-column{margin-left:76px}}
+@media(max-width:1050px) and (min-width:761px){.master-detail{grid-template-columns:minmax(215px,.85fr) minmax(0,1.35fr)}.product-shell .split-page{padding:22px 18px}.detail-pane{padding:24px}.master-item{padding:18px 15px}}
 @media(max-width:760px){
  .product-shell>.main-column,.product-shell:has(.nav-rail[data-pinned=true])>.main-column{margin-left:0}
  .mobile-nav-bar{display:flex!important;height:60px;padding:0 16px;gap:20px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:70;background:#252321;color:#fffaf0}.mobile-nav-bar .logo{color:#fffaf0}.mobile-nav-bar .logo-label{display:none}.mobile-nav-bar>span{font-size:.9rem}.mobile-nav-bar .icon-button{color:inherit}
@@ -89,3 +89,32 @@
 .offer-primary-action>div:first-child{display:flex;flex-direction:column;gap:8px}.offer-primary-action .detail-actions{padding:0;margin:0;border:0}
 @media(max-width:1100px){.results-filters{grid-template-columns:1fr 1fr}.results-filters>.field:first-child{grid-column:1/-1}}
 @media(max-width:760px){.results-filters{grid-template-columns:1fr;padding:16px}.offer-primary-action{align-items:stretch;flex-direction:column}.offer-primary-action .button.primary{width:100%;justify-content:center}.offer-primary-action .detail-actions{display:block}.index-dimensions>div{min-width:0}}
+
+/* Athlete journey: clear next step and readable opportunity cards, using existing VTX colours. */
+.home-next-step{margin-top:22px;max-width:560px}.home-next-step>p{margin:0 0 16px;font-size:1.05rem;line-height:1.5}.home-next-step .actions{align-items:center;gap:18px}.home-explore-link{color:#fff9ed;text-decoration:underline;text-underline-offset:4px;padding:12px 0}
+.profile-next-step{margin:0 0 24px}.empty-next-step{margin:0 24px 24px}
+.opportunity-card{margin:14px;background:#fffcf6;border:1px solid #d5c9b3;border-radius:8px;overflow:hidden}.opportunity-card.is-selected{border-color:#b93223;box-shadow:inset 4px 0 #b93223}
+.opportunity-card .master-item{border:0;background:transparent;padding:20px;gap:12px}.opportunity-card .master-item:hover{background:#f8f2e7}.opportunity-card .master-item>strong{font-size:1.3rem;line-height:1.25}.opportunity-card .eyebrow{font-size:.875rem}
+.offer-fit-label{display:flex;flex-direction:column;align-items:flex-start;gap:5px;font-size:1rem;line-height:1.35}.offer-fit-label>span{font-size:.875rem;color:#6b5c4c}.offer-fit-label>strong{font-size:1rem;border-radius:4px;padding:6px 9px;background:#e9dfce;color:#513c2d}.offer-fit-label.strong>strong{background:#f0d7cd;color:#8e291c}.offer-fit-label.unavailable>strong{background:#eee9df;color:#655b50;font-weight:500}
+.opportunity-card-meta{display:flex;flex-direction:column;gap:7px;font-size:.95rem;color:#655b50}.opportunity-card-meta b{font-weight:600}.opportunity-card-actions{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:0 20px 20px}.opportunity-card-actions .button{width:100%;justify-content:center;min-height:44px}
+.opportunity-detail>.offer-fit-label{margin-top:24px}
+@media(max-width:760px){.opportunity-card{margin:14px 12px}.opportunity-card .master-item{padding:22px}.opportunity-card-actions{padding:0 22px 22px}.home-next-step .button.primary{width:100%;justify-content:center;min-height:46px}.home-next-step .actions{align-items:stretch}.home-explore-link{display:block}.profile-next-step .button{width:100%;justify-content:center}.offer-fit-label>strong{font-size:1.05rem}}
+
+@media(min-width:761px){
+ .product-shell>.main-column{transition:margin-left .18s ease}
+ .product-shell:has(.nav-rail:hover)>.main-column,.product-shell:has(.nav-rail:focus-within)>.main-column,.product-shell:has(.nav-rail[data-pinned=true])>.main-column{margin-left:248px}
+}
+.product-shell .page-header h1{font-size:2.35rem;font-weight:800;letter-spacing:-.02em}
+.banner-index{flex-shrink:0;width:230px;text-align:center;padding:12px 16px;display:flex;flex-direction:column;align-items:center;gap:6px;border-left:1px solid #ffffff25;margin-left:24px}
+.banner-index>span{font-size:.95rem;text-transform:uppercase;letter-spacing:.08em}.banner-index>strong{font-size:1.35rem}.banner-index>small{font-size:.875rem;color:#e3dbcf}.banner-index svg{width:205px;height:120px;overflow:visible}.gauge-track,.gauge-fill{fill:none;stroke-width:11;stroke-linecap:round}.gauge-track{stroke:#5f554c}.gauge-fill{stroke:#ef4934}.gauge-needle{stroke:#fff9ed;stroke-width:3}.banner-index circle{fill:#fff9ed}.banner-index text{fill:#fff9ed;font-size:28px;font-weight:800}
+.registration-scene{width:100%;min-height:100dvh;background:linear-gradient(0deg,#292522d9,#29252222),url('/assets/landing-athlete.jpg') center/cover;position:relative}.registration-scene.brand{background-image:linear-gradient(0deg,#292522d9,#29252222),url('/assets/landing-brand.jpg')}.registration-scene h2{white-space:pre-line}.entry-signup a{color:var(--red);font-weight:700;text-decoration:underline}
+.onboarding-page{max-width:900px!important}.setup-steps{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}.setup-steps button{border:1px solid #cabda7;background:#f8f2e7;padding:12px 18px;font-size:1rem;border-radius:5px}.setup-steps button[aria-current]{background:#292522;color:#fff9ed}.index-introduction{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:24px 0}.intro-dimension{animation:index-intro .55s both}.dimension-1{animation-delay:.15s}.dimension-2{animation-delay:.3s}@keyframes index-intro{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.social-profile-cover{height:170px;border-radius:8px;background:linear-gradient(90deg,#29252266,#29252200),url('/assets/profile-cover.jpg') center/cover;margin-bottom:24px}.social-profile-identity .monogram,.profile-avatar{width:100px!important;height:100px!important;object-fit:cover;border-radius:50%;border:4px solid #fff9ed;flex-shrink:0}.social-profile-identity{padding-bottom:18px;border-bottom:1px solid #d5c9b3}.profile-bio{font-size:1.12rem;line-height:1.7;margin-bottom:18px}.profile-tags{margin-bottom:26px}.profile-tags>span{background:#eee1cf;color:#5a3d2c}.directory-avatar{width:48px;height:48px;border-radius:50%;object-fit:cover}.brand-discovery-card{margin:16px;width:calc(100% - 32px);border:1px solid #d4c7b1;border-radius:8px;background:#fffcf6;gap:14px;padding:22px}.brand-discovery-card .tags{display:flex;flex-wrap:wrap;gap:6px}.brand-discovery-card .tags>span{font-size:.85rem;padding:4px 8px;background:#eee3cf;border-radius:4px}.resume-profile{padding:20px;border:1px solid #c6b28e;background:#eee3cf;margin-bottom:22px}
+@media(max-width:760px){.home-greeting{flex-direction:column;align-items:stretch}.banner-index{margin:24px 0 0;width:100%;border-left:0;border-top:1px solid #ffffff25;padding-top:20px}.registration-scene{display:none}.index-introduction{grid-template-columns:1fr}.social-profile-cover{height:130px}.product-shell .page-header h1{font-size:2rem}.banner-index svg{height:110px}.onboarding-page .form-actions{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.intro-dimension{animation:none}.product-shell>.main-column{transition:none!important}}
+
+.collaboration-progress{display:block;width:100%;height:6px;border-radius:4px;background:#d9cebb;overflow:hidden}.collaboration-progress i{height:100%;display:block;background:var(--red)}
+.application-mobile-cards{display:flex;flex-direction:column;gap:18px}.application-summary-card{display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:22px;border:1px solid #d5c9b3;border-radius:8px;background:#fffcf6}.application-summary-card h2{margin:0;font-size:1.45rem}.application-summary-card p{margin:0;color:#6b5c4c}.application-summary-card .button{width:100%;justify-content:center;min-height:44px}
+@media(max-width:760px){.collaboration-list-item{margin:14px;width:calc(100% - 28px);border:1px solid #d5c9b3;border-radius:8px;background:#fffcf6;gap:14px}.collaboration-list-item.is-selected{border-color:var(--red)}}
+
+.registration-scene .entry-caption,.registration-scene .entry-caption h2{color:#fff9ed}.registration-scene .entry-caption>span{color:#e1c8ad}

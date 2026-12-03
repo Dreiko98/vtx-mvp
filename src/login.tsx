@@ -1,7 +1,8 @@
 import {useEffect,useRef,useState} from 'react';
 import {Link,useLocation,useNavigate,useSearchParams} from 'react-router-dom';
 import {Eye,EyeOff} from 'lucide-react';
-import {api,setCsrf} from './api';
+import {api,setCsrf,setAnimationSession} from './api';
+import {Registration} from './registration';
 import type {User} from './domain';
 import {ActionForm,Field,Logo} from './ui';
 
@@ -37,6 +38,7 @@ export function Login({onLogin}:{onLogin:(u:User)=>void}){
  const heading=useRef<HTMLHeadingElement>(null);
  const isLogin=location.pathname==='/login';
  useEffect(()=>{if(isLogin)heading.current?.focus({preventScroll:true});},[isLogin]);
+ if(location.pathname==='/register')return <Registration onLogin={onLogin}/>;
  if(!isLogin)return <RoleChoice/>;
  return <div className="reference-login">
   <aside className="entry-scene" data-role={role} aria-label={role==='athlete'?'Athlete area':'Brand area'}>
@@ -49,11 +51,11 @@ export function Login({onLogin}:{onLogin:(u:User)=>void}){
     <div className="segmented entry-role-switch" data-role={role} role="group" aria-label="Account type">{(['athlete','brand'] as const).map(r=><button key={r} type="button" className={role===r?'selected':''} aria-pressed={role===r} onClick={()=>setParams({role:r})}>{r==='athlete'?'Athlete':'Brand'}</button>)}</div>
     <h1 ref={heading} tabIndex={-1}>Log in</h1>
     <p className="entry-form-description">{role==='athlete'?'Your profile, opportunities and sponsorships.':'Your offers, athletes and partnerships.'}</p>
-    <ActionForm label={`Log in as ${role}`} onSubmit={async()=>{const d=await api('/auth/login','POST',{email:emails[role],password});setCsrf(d.csrf);onLogin(d.user);}}>
+    <ActionForm label={`Log in as ${role}`} onSubmit={async()=>{const d=await api('/auth/login','POST',{email:emails[role],password});setCsrf(d.csrf);setAnimationSession(d.animationKey||'');onLogin(d.user);navigate(d.user.onboarding?.complete===false?'/onboarding':'/home');}}>
      <Field label="Email"><input list={`demo-${role}`} name="username" type="email" autoComplete="username" required value={emails[role]} onChange={e=>setEmails({...emails,[role]:e.target.value})}/><datalist id={`demo-${role}`}>{Object.entries(accounts[role]).map(([slug,name])=><option key={slug} value={`${slug}@vtx.test`}>{name}</option>)}</datalist></Field>
      <div className="field"><label htmlFor="login-password">Password</label><div className="entry-password"><input id="login-password" name="password" type={visible?'text':'password'} autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/><button type="button" className="icon-button" aria-label={visible?'Hide password':'Show password'} aria-pressed={visible} onClick={()=>setVisible(!visible)}>{visible?<EyeOff size={18}/>:<Eye size={18}/>}</button></div></div>
     </ActionForm>
-    <details className="entry-demo"><summary>Demo accounts</summary><p>Synthetic profiles; external services are simulated.</p><Field label="Choose an account"><select value={Object.keys(accounts[role]).some(k=>`${k}@vtx.test`===emails[role])?emails[role]:''} onChange={e=>setEmails({...emails,[role]:e.target.value})}><option value="" disabled>Choose an account</option>{Object.entries(accounts[role]).map(([slug,name])=><option key={slug} value={`${slug}@vtx.test`}>{name}</option>)}</select></Field><p>Demo password: <code>DemoVTX2026!</code></p></details>
+    <p className="entry-signup">New here? <Link to={`/register?role=${role}`}>Create {role==='athlete'?'an athlete':'a brand'} account</Link></p><details className="entry-demo"><summary>Demo accounts</summary><p>Synthetic profiles; external services are simulated.</p><Field label="Choose an account"><select value={Object.keys(accounts[role]).some(k=>`${k}@vtx.test`===emails[role])?emails[role]:''} onChange={e=>setEmails({...emails,[role]:e.target.value})}><option value="" disabled>Choose an account</option>{Object.entries(accounts[role]).map(([slug,name])=><option key={slug} value={`${slug}@vtx.test`}>{name}</option>)}</select></Field><p>Demo password: <code>DemoVTX2026!</code></p></details>
    </div>
   </main>
  </div>;

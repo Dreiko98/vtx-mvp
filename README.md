@@ -22,7 +22,15 @@ Append `@vtx.test` to each name. The shared demo password is `DemoVTX2026!`.
 
 The enrichment command backs up SQLite to `data/backups/` before writing, runs in a transaction and can be repeated without duplicating scenarios or overwriting existing edits. Dates are relative to the first execution. Existing scenarios are not refreshed on subsequent runs. Backups and runtime data are excluded from Git.
 
-All identities, conversations, reports, evidence links and payment entries are synthetic. PDFs are unsigned samples with no legal effect. Instagram, Strava and other external integrations are simulated; no real payments or electronic signatures are processed.
+Seeded identities, sample conversations, reports, evidence links and payment entries are synthetic. New account registration and profile persistence use the actual local authentication and database. Seeded PDFs are unsigned samples with no legal effect. Instagram, Strava and other external integrations are simulated; no real payments or electronic signatures are processed.
+
+## Account creation and profile setup
+
+Use `/register?role=athlete` or `/register?role=brand`. New accounts use the existing hashed passwords, HttpOnly sessions, origin checks and CSRF protection. `/onboarding` saves a resumable profile in three steps. Photo URLs, bio, links and catalog tags are optional. Draft profiles are excluded from the public directory until setup is completed. Email verification and password recovery are not connected.
+
+Migration `006_onboarding.sql` preserves existing users as completed profiles. Back up SQLite before applying it to an existing installation. New account data is real persisted application data, but new athletes remain Pending evaluation: numeric VTX Index examples are restricted to the three explicit demo identities. The Home gauge animates once per login session and respects reduced motion. The existing Offer Fit rules remain separate.
+
+Profile tags use a shared catalog. Brand discovery combines tags, sport / region, optional minimum SPI / API and explicitly declared competition disciplines. Score ordering puts unevaluated athletes last, without assigning zero. See [the signup and profile review](docs/signup-profile-review.md) for verification and local review steps.
 
 ## Collaboration tracking iteration
 

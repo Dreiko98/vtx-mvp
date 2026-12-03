@@ -2,7 +2,7 @@ import {Link} from 'react-router-dom';
 import {useWorkspace} from './App';
 import type {Offer,Person} from './domain';
 import {applicationPath} from './routes';
-import {compatibility} from './domain';
+import {offerFit} from './domain';
 import {PublicProfile} from './public-profile';
 import {Badge,MatchBreakdown,Score,money} from './ui';
 
@@ -15,7 +15,7 @@ export function ProfilePanel({person,offer,onNavigate}:{person:Person;offer?:Off
   <aside className="profile-action-panel">
    {brand?<>
     <h3>For your opportunity</h3>
-    {offer?<><p className="action-offer-name">{offer.title}</p><MatchBreakdown match={compatibility(person.profile,offer)}/></>:<p className="muted">Select an offer in the directory to compare fit.</p>}
+    {offer?<><p className="action-offer-name">{offer.title}</p><MatchBreakdown match={offerFit(person.profile,offer)}/></>:<p className="muted">Select an offer in the directory to compare fit.</p>}
     <h3>Applications for this athlete</h3>{athleteApplications.map(a=><div className="profile-application" key={a.id}><strong>{a.offer_title}</strong><Badge status={a.status}/><Link className="button primary" to={applicationPath(a.id)} onClick={onNavigate}>View application</Link></div>)}{!athleteApplications.length&&<p>No application for {offer?'this opportunity':'your brand'}.</p>}
    </>:<>
     <h3>Open opportunities</h3>
