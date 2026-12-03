@@ -1,4 +1,21 @@
 /* Editorial profile: the person and their story lead; the Index supports evaluation. */
+.brand-athlete-review .page-header h1{font-weight:800;letter-spacing:-.03em}
+.brand-athlete-review .application-status-bar{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:18px 22px;margin-bottom:28px;background:#e9dfce;border:1px solid #d5c3a7;border-radius:8px}
+.brand-athlete-review .application-status-bar>.button{margin-left:auto}
+.brand-review-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
+.brand-review-grid>.stack,.brand-review-profile{min-width:0}
+.brand-review-profile{scroll-margin-top:24px}
+.brand-review-profile .story-layout{grid-template-columns:1fr}
+.brand-review-profile .story-aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.brand-review-decisions{display:flex;flex-direction:column;gap:22px;min-width:0}
+.brand-review-decisions>.card,.brand-review-grid>.stack>.card{border:1px solid #dfd1bb;border-radius:8px;padding:24px;background:#fffcf6}
+.brand-review-decisions>.index-card{background:#e9dfce;border-top:3px solid var(--red)}
+.brand-review-decisions .review-offer-fit{border-top:3px solid #302923}
+.review-offer-fit>h3{font-size:1.35rem;line-height:1.3;margin:10px 0 20px}
+.brand-review-decisions>.fold{padding:18px 22px;background:#ede4d6;border:1px solid #dfd1bb;border-radius:8px}
+@media(max-width:1100px){.brand-review-grid{grid-template-columns:minmax(0,1fr) 300px;gap:20px}}
+@media(max-width:900px){.brand-review-grid{display:flex;flex-direction:column}.brand-review-grid>.stack,.brand-review-decisions{width:100%}.brand-review-decisions{order:-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.brand-review-decisions>.index-card{grid-column:1/-1}.brand-review-decisions .index-dimensions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:540px){.brand-review-decisions{display:flex}.brand-review-decisions .index-dimensions{display:flex}.brand-review-profile .story-aside{display:flex}.brand-athlete-review .application-status-bar{padding:16px;gap:12px}.brand-athlete-review .application-status-bar>.button{margin-left:0;width:100%}}
 .product-shell .profile-page>.profile-story,.profile-story{max-width:none;padding:0;border:0;background:transparent;container-type:inline-size}
 .profile-story .story-hero{position:relative;height:245px;border-radius:10px;overflow:hidden;background:#292522}
 .story-hero-image{position:absolute;inset:0;background:linear-gradient(180deg,#211c1720 0%,#211c17d9 100%),url('/assets/profile-cover.jpg') center 52%/cover}
