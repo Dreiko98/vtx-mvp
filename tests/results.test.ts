@@ -1,7 +1,18 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {resultsView} from '../src/results-data.ts';
+import {resultsView,estimatedRoi} from '../src/results-data.ts';
 import {deliverableLabels,offerSupport} from '../src/domain.ts';
+
+test('sales-based estimated ROI supports losses and requires positive finite investment',()=>{
+ assert.ok(Math.abs(estimatedRoi(15680,3720)!-321.505376344086)<0.000001);
+ assert.equal(estimatedRoi(0,100),-100);
+ assert.equal(estimatedRoi(100,100),0);
+ for(const cost of [0,-1,NaN,Infinity])assert.equal(estimatedRoi(100,cost),undefined);
+ assert.equal(estimatedRoi(NaN,100),undefined);
+ const deals=[{id:'a',deliverables:[],results:[{date:'2026-11-01',reach:0,engagements:0,sales:200,cost:100},{date:'2026-12-01',reach:0,engagements:0,sales:900,cost:100}]}];
+ const {totals}=resultsView(deals,{deal:'a',from:'2026-11-01',to:'2026-11-30'},true);
+ assert.equal(estimatedRoi(totals.sales,totals.cost),100);
+});
 
 test('result filters use collaboration IDs and inclusive report-end dates for both rows and totals',()=>{
  const tasks=[{id:'d',status:'submitted',due:'2026-12-10'}];

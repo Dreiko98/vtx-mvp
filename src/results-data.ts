@@ -1,5 +1,9 @@
 import {date} from './domain';
 
+export function estimatedRoi(sales:number,cost:number){
+ return Number.isFinite(sales)&&Number.isFinite(cost)&&sales>=0&&cost>0?(sales-cost)/cost*100:undefined;
+}
+
 export function resultsView(deals:any[],filters:{deal:string;from:string;to:string},brand:boolean){
  const invalid=(filters.from&&!date.safeParse(filters.from).success)||(filters.to&&!date.safeParse(filters.to).success)||(filters.from&&filters.to&&filters.from>filters.to);
  const within=(value:string)=>(!filters.from||value>=filters.from)&&(!filters.to||value<=filters.to);
