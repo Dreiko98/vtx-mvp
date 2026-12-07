@@ -14,11 +14,20 @@ test('tracking migration preserves a populated legacy database and backfills agr
  try{
   db.exec(readFileSync(new URL('../server/migrations/001_initial.sql',import.meta.url),'utf8'));
   db.exec("CREATE TABLE schema_migrations(name TEXT PRIMARY KEY,applied_at TEXT); INSERT INTO schema_migrations VALUES ('001_initial.sql','2026-11-01')");
+  db.exec("ALTER TABLE offers ADD COLUMN compensation_json TEXT NOT NULL DEFAULT '[]'");
   seed(db);enrich(db,new Date('2026-11-30T12:00:00Z'));
+  db.exec("UPDATE offers SET type='Product' WHERE id='offer-vertice-1'; UPDATE offers SET type='Event' WHERE id='demo-v2-offer-vertice-completed'; UPDATE offers SET type='Sponsorship' WHERE id='offer-aqualis-0'; ALTER TABLE offers DROP COLUMN compensation_json;");
+  const offerIds=all(db,'SELECT id FROM offers ORDER BY id');
   const before=all(db,'SELECT s.id,p.value,p.terms,p.start_date,p.end_date FROM sponsorships s JOIN proposals p ON p.id=s.proposal_id');
   const users=all(db,'SELECT * FROM users ORDER BY id');
   db.close();db=openDatabase(path);
   assert.deepEqual(all(db,'SELECT id,email,password_hash,role,name,profile,created_at FROM users ORDER BY id'),users);
+  assert.deepEqual(all(db,'SELECT id FROM offers ORDER BY id'),offerIds);
+  const product=one(db,"SELECT type,compensation_json FROM offers WHERE id='offer-vertice-1'")!;
+  assert.equal(product.type,'Content');
+  assert.deepEqual(JSON.parse(product.compensation_json),['Product Included','Covered Expenses']);
+  assert.equal(one(db,"SELECT type FROM offers WHERE id='demo-v2-offer-vertice-completed'")!.type,'Event Appearance');
+  assert.equal(one(db,"SELECT type FROM offers WHERE id='offer-aqualis-0'")!.type,'Athlete Sponsorship');
   assert.equal(one(db,'SELECT COUNT(*) n FROM sponsorships')!.n,before.length);
   for(const s of before){const after=one(db,'SELECT * FROM sponsorships WHERE id=?',s.id)!;assert.equal(after.amount,s.value);assert.equal(after.operational_terms,s.terms);assert.equal(after.start_date,s.start_date);assert.equal(after.end_date,s.end_date);}
   assert.equal(one(db,"SELECT COUNT(*) n FROM deliverables WHERE description='' ")!.n,0);

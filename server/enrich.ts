@@ -17,9 +17,9 @@ export function enrich(db:DB,referenceDate=new Date()){
    const p=JSON.parse(brand.profile);
    for(const kind of ['active','completed','recruiting']){
     const completed=kind==='completed';
-    const r=run(db,`INSERT OR IGNORE INTO offers(id,brand_id,title,description,sport,region,values_json,type,budget,deadline,start_date,end_date,deliverables,status,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    const r=run(db,`INSERT OR IGNORE INTO offers(id,brand_id,title,description,sport,region,values_json,type,compensation_json,budget,deadline,start_date,end_date,deliverables,status,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
      `demo-v2-offer-${slug}-${kind}`,brand.id,`${brand.name} · ${completed?'Autumn race series':kind==='active'?'Season partners':'Next season team'}`,
-     `Synthetic demo brief. ${brand.name} is looking for athletes to document training, test equipment and take part in a community session. Support includes expenses and a content fee; final terms are agreed in the proposal.`,p.sports[0]||'Any endurance','Anywhere',JSON.stringify(p.values.slice(0,2)),completed?'Event':'Ambassador',3000+b*1500,day(completed?-160:21),day(completed?-150:kind==='active'?-60:30),day(completed?-45:180),'Training diary\nCommunity session recap\nFinal report',completed?'closed':'published',stamp(day(completed?-180:-25)));
+     `Synthetic demo brief. ${brand.name} is looking for athletes to document training, test equipment and take part in a community session. Support includes expenses and a content fee; final terms are agreed in the proposal.`,p.sports[0]||'Any endurance','Anywhere',JSON.stringify(p.values.slice(0,2)),completed?'Event Appearance':'Ambassador',JSON.stringify(['Covered Expenses']),3000+b*1500,day(completed?-160:21),day(completed?-150:kind==='active'?-60:30),day(completed?-45:180),'Training diary\nCommunity session recap\nFinal report',completed?'closed':'published',stamp(day(completed?-180:-25)));
     added.offers+=Number(r.changes);
    }
   }

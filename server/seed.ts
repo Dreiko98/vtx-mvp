@@ -3,7 +3,7 @@ import {seedDemoIndex,markSeededDemoReports} from './demo-index.ts';
 import type { Profile } from '../src/domain.ts';
 
 export const DEMO_PASSWORD='DemoVTX2026!';
-const base:Profile={tags:[],photoUrl:'',headline:'',location:'',region:'Spain',bio:'',sports:[],values:['Sustainability','Community'],website:'https://example.com',contact:'',availability:'Available for the 2027 season',lookingFor:['Ambassador','Product','Content','Event','Sponsorship'],socials:[],audience:'',training:'',competitions:[],experience:[],sector:'',teamSize:'',level:'Semi-pro'};
+const base:Profile={tags:[],photoUrl:'',headline:'',location:'',region:'Spain',bio:'',sports:[],values:['Sustainability','Community'],website:'https://example.com',contact:'',availability:'Available for the 2027 season',lookingFor:['Ambassador','Content','Event Appearance','Athlete Sponsorship','Affiliate Program'],socials:[],audience:'',training:'',competitions:[],experience:[],sector:'',teamSize:'',level:'Semi-pro'};
 const athletes=[
  ['lucia','Lucía Ferrer','Valencia','Triathlon','Trail running'],['marta','Marta Soler','Barcelona','Triathlon','Swimming'],
  ['iker','Iker Soto','Pamplona','Trail running','Ultra trail'],['sofia','Sofía Llorens','Andorra','Ultra trail','Trail running'],
@@ -37,10 +37,10 @@ export function seed(db:DB){
    contact:`${slug}@vtx.test`,sector,teamSize:`${12+i*8} people`,level:'',audience:'Endurance athletes and outdoor communities in Spain and Portugal.',training:'',socials:[{network:'Instagram',handle:`@${slug}.sport`,url:'https://example.com/brand',followers:35000+i*8500,engagement:3.2}],
    experience:[{name:'Endurance community programme',role:'Brand partner',period:'2025 – 2026',description:'Synthetic programme supporting local clubs, product testing and inclusive race participation.'}]};
   run(db,'INSERT INTO users(id,email,password_hash,role,name,profile) VALUES (?,?,?,?,?,?)',`brand-${slug}`,`${slug}@vtx.test`,hash,'brand',name,JSON.stringify(p));
-  for(let j=0;j<2;j++)run(db,`INSERT INTO offers(id,brand_id,title,description,sport,region,values_json,type,budget,deadline,start_date,end_date,deliverables,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+  for(let j=0;j<2;j++)run(db,`INSERT INTO offers(id,brand_id,title,description,sport,region,values_json,type,compensation_json,budget,deadline,start_date,end_date,deliverables,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
    `offer-${slug}-${j}`,`brand-${slug}`,j?`${name} product field test`:`${name} · 2027 ambassador team`,
    j?'Test our next collection in real training conditions. Share thoughtful, honest feedback and create useful content for your community. Product and expenses are included in the stated collaboration value.':'Join a season-long partnership built around your race calendar. We are looking for athletes with a clear voice, consistent training and a commitment to their community. Together we will agree content, race appearances and equipment support.',
-   sport,i===2?'Anywhere':'Spain',JSON.stringify(['Sustainability',value]),j?'Product':'Ambassador',j?1200+i*300:8000+i*1500,'2027-06-01','2027-07-01','2027-12-31',j?'One training review with a public evidence link\nOne detailed product feedback report':'Two Instagram posts per month\nOne race-day story\nEnd-of-season report','published');
+   sport,i===2?'Anywhere':'Spain',JSON.stringify(['Sustainability',value]),j?'Content':'Ambassador',JSON.stringify(j?['Product Included','Covered Expenses']:[]),j?1200+i*300:8000+i*1500,'2027-06-01','2027-07-01','2027-12-31',j?'One training review with a public evidence link\nOne detailed product feedback report':'Two Instagram posts per month\nOne race-day story\nEnd-of-season report','published');
  });
  // Different real database states, all explicitly synthetic. Acceptance still happens through the API for new deals.
  const examples=[['lucia','vertice',0,'negotiating'],['lucia','fuelix',1,'accepted'],['marta','aqualis',0,'shortlisted'],['iker','vertice',0,'reviewing'],['sofia','nordpeak',0,'submitted'],['carla','strata',0,'accepted'],['javi','fuelix',0,'submitted'],['diego','fuelix',1,'rejected']] as const;

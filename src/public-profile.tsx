@@ -1,3 +1,4 @@
+import {preferenceLabel} from './domain';
 import {MapPin,ExternalLink,Trophy,Activity,Users,Handshake,Compass,Instagram,Globe,Heart} from 'lucide-react';
 import {VtxIndex} from './vtx-index';
 import type {Person} from './domain';
@@ -17,7 +18,7 @@ export function PublicProfile({person,compact=false,showIndex=true}:{person:Pers
    <section className="story-section"><div className="story-section-heading"><span className="story-icon"><Handshake size={21}/></span><div><span className="eyebrow">Built together</span><h3>Partnership experience</h3></div></div><div className="experience-timeline">{p.experience.map((e,i)=><article key={i}><Monogram name={e.name}/><div><span className="experience-period">{e.period}</span><h4>{e.name}</h4><strong>{e.role}</strong><p>{e.description}</p></div></article>)}</div>{!p.experience.length&&<p className="story-empty">Open to the first partnership that feels right.</p>}</section>
   </div><aside className="story-aside" aria-label="Profile details">
    {athlete&&showIndex&&<VtxIndex profile={p} evaluation={person.index}/>}
-   <section className="story-preferences"><span className="eyebrow">Let’s work together</span><h3>{athlete?'Open to':'Our partnerships'}</h3><div className="story-support-types">{p.lookingFor.map(type=><span key={type}>{type}</span>)}</div><p>{p.availability||'Partnership availability not specified.'}</p>{!athlete&&p.teamSize&&<p>Team: {p.teamSize}</p>}<p className="caption">Declared preferences; not a current offer.</p></section>
+   <section className="story-preferences"><span className="eyebrow">Let’s work together</span><h3>{athlete?'Open to':'Our partnerships'}</h3><div className="story-support-types">{p.lookingFor.map(type=><span key={type}>{preferenceLabel(type)}</span>)}</div><p>{p.availability||'Partnership availability not specified.'}</p>{!athlete&&p.teamSize&&<p>Team: {p.teamSize}</p>}<p className="caption">Declared preferences; not a current offer.</p></section>
    {(p.contact||p.website)&&<section className="story-contact"><h3>Stay in touch</h3>{p.contact&&<p>{p.contact}</p>}{p.website&&<a className="text-link" href={p.website} target="_blank" rel="noreferrer">Website <ExternalLink size={14}/></a>}</section>}
   </aside></div>
  </article>;

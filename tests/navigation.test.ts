@@ -25,8 +25,8 @@ test('desktop and mobile interaction paths preserve orientation, mutations and p
  for(const [key,value] of Object.entries({window:w,document:w.document,navigator:w.navigator,HTMLElement:w.HTMLElement,HTMLInputElement:w.HTMLInputElement,HTMLTextAreaElement:w.HTMLTextAreaElement,sessionStorage:w.sessionStorage,localStorage:w.localStorage,IS_REACT_ACT_ENVIRONMENT:true}))Object.defineProperty(globalThis,key,{value,writable:true,configurable:true});
  const {createRoot}=await import('react-dom/client');
  const db=openDatabase(':memory:');seed(db);enrich(db);
- run(db,`INSERT INTO offers SELECT 'ux-opportunity',brand_id,'UX Trail Team',description,sport,region,values_json,type,budget,'2099-06-01','2099-07-01','2099-12-31',deliverables,'published',created_at FROM offers WHERE brand_id='brand-vertice' LIMIT 1`);
- run(db,`INSERT INTO offers SELECT 'ux-home',brand_id,'Home Trail Team',description,sport,region,values_json,type,budget,deadline,start_date,end_date,deliverables,status,created_at FROM offers WHERE id='ux-opportunity'`);
+ run(db,`INSERT INTO offers(id,brand_id,title,description,sport,region,values_json,type,budget,deadline,start_date,end_date,deliverables,status,created_at) SELECT 'ux-opportunity',brand_id,'UX Trail Team',description,sport,region,values_json,type,budget,'2099-06-01','2099-07-01','2099-12-31',deliverables,'published',created_at FROM offers WHERE brand_id='brand-vertice' LIMIT 1`);
+ run(db,`INSERT INTO offers(id,brand_id,title,description,sport,region,values_json,type,budget,deadline,start_date,end_date,deliverables,status,created_at) SELECT 'ux-home',brand_id,'Home Trail Team',description,sport,region,values_json,type,budget,deadline,start_date,end_date,deliverables,status,created_at FROM offers WHERE id='ux-opportunity'`);
  const origin='http://127.0.0.1:3000',server=createApp(db,{origin}).listen(0,'127.0.0.1');await new Promise<void>(r=>server.once('listening',r));
  const base=`http://127.0.0.1:${(server.address() as {port:number}).port}`,nativeFetch=globalThis.fetch;let cookie='',user:any;
  globalThis.fetch=async(input:any,init:any={})=>{
@@ -51,6 +51,22 @@ test('desktop and mobile interaction paths preserve orientation, mutations and p
  async function select(selector:string,value:string){const el=document.querySelector<HTMLSelectElement>(selector)!;assert.ok(el);await act(async()=>{Object.getOwnPropertyDescriptor(w.HTMLSelectElement.prototype,'value')!.set!.call(el,value);el.dispatchEvent(new w.Event('change',{bubbles:true}));await new Promise(r=>setTimeout(r,25));});}
  try{
   await login('lucia');
+  await t.test('brand discovery applies, combines and clears offer filters',async()=>{
+   run(db,"UPDATE offers SET compensation_json=? WHERE id='offer-vertice-0'",JSON.stringify(['Product Included','Commission']));
+   run(db,"UPDATE offers SET compensation_json=? WHERE id='offer-vertice-1'",JSON.stringify(['Fixed Pay']));
+   await render('/discover?q=Vert');
+   await click(button('Brand Ambassador'));
+   assert.ok(document.querySelector('[data-item-id="brand-vertice"]'));
+   await click(button('Fixed Pay'));
+   assert.equal(document.querySelector('[data-item-id="brand-vertice"]'),null);
+   await click(button('Brand Ambassador'));
+   assert.ok(document.querySelector('[data-item-id="brand-vertice"]'));
+   await click(button('Clear filters'));
+   assert.equal(location,'/discover?q=Vert');
+   await render('/offers?offer=offer-vertice-0');
+   const tags=Array.from(document.querySelectorAll('.opportunity-detail .tags span'),el=>el.textContent);
+   assert.deepEqual(tags.slice(0,3),['Brand Ambassador','Product Included','Commission']);
+  });
   await t.test('mobile Home to Best match cards, concrete fit reasons, filters back and Apply',async()=>{
    narrow=true;await render('/home');
    assert.deepEqual(Array.from(document.querySelectorAll('nav a')).slice(0,5).map(a=>a.textContent),['Home','Profile','Opportunities','Applications','Sponsorships']);

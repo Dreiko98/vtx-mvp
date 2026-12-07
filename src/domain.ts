@@ -1,7 +1,27 @@
 import { z } from 'zod';
 
 export const sports = ['Trail running','Road running','Triathlon','Cycling','Swimming','Ultra trail','Climbing'] as const;
-export const offerTypes = ['Ambassador','Product','Content','Event','Sponsorship'] as const;
+export const offerTypes = ['Ambassador','Content','Event Appearance','Athlete Sponsorship','Affiliate Program'] as const;
+const offerTypeLabels = {
+ Ambassador:'Brand Ambassador', Content:'Content Creation', 'Event Appearance':'Event Appearance',
+ 'Athlete Sponsorship':'Athlete Sponsorship', 'Affiliate Program':'Affiliate Program'
+} satisfies Record<typeof offerTypes[number],string>;
+export const isOfferType = (type:string):type is typeof offerTypes[number] => Object.hasOwn(offerTypeLabels,type);
+export const offerTypeLabel = (type:string) => isOfferType(type)?offerTypeLabels[type]:type;
+export const compensationOptions = ['Fixed Pay','Product Included','Commission','Discount','Covered Expenses'] as const;
+export type Compensation = typeof compensationOptions[number];
+export function isActiveOffer(offer:Pick<Offer,'status'|'deadline'>,today=new Date().toISOString().slice(0,10)){
+ return offer.status==='published'&&offer.deadline>=today;
+}
+export function matchingBrandIds(offers:readonly Pick<Offer,'brandId'|'status'|'deadline'|'type'|'compensation'>[],types:readonly string[],compensations:readonly string[],today=new Date().toISOString().slice(0,10)){
+ return new Set(offers.filter(offer=>isActiveOffer(offer,today)
+  &&(!types.length||(isOfferType(offer.type)&&types.includes(offer.type)))
+  &&(!compensations.length||offer.compensation.some(value=>compensations.includes(value)))).map(offer=>offer.brandId));
+}
+export function normalizePreferences(preferences:string[]){
+ return [...new Set(preferences.map(type=>type==='Event'?'Event Appearance':type==='Sponsorship'?'Athlete Sponsorship':type))];
+}
+export const preferenceLabel = (type:string) => type==='Product'?'Product Included':offerTypeLabel(normalizePreferences([type])[0]);
 export const values = ['Sustainability','Community','Performance',"Women’s sport",'Adventure','Inclusion'];
 export const tagCatalog=[...sports,'Vegan','Vegetarian','Sustainability','Community','Adventure','Women in sport'] as const;
 const optionalText=z.string().trim().max(300).default('');
@@ -26,8 +46,8 @@ export interface DemoIndexEvaluation {kind:'synthetic-example';score:number;dime
 export interface Person {id:string;name:string;role:'athlete'|'brand';profile:Profile;index?:DemoIndexEvaluation;saved?:boolean;views?:number}
 export interface User extends Person {email:string;onboarding?:{step:number;complete:boolean}}
 export const searchText=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
-export const offerSchema = z.object({title:text,description:long,sport:z.enum([...sports,'Any endurance']),region:text,values:z.array(text).min(1).max(12),type:z.enum(offerTypes),budget:z.number().min(0).max(1e8),deadline:date,startDate:date,endDate:date,deliverables:long,status:z.enum(['draft','published','closed'])}).refine(v=>v.startDate<=v.endDate,{message:'End date must follow start date',path:['endDate']}).refine(v=>v.deadline<=v.endDate,{message:'Deadline must be before the end date',path:['deadline']});
-export type OfferInput = z.infer<typeof offerSchema>;
+export const offerSchema = z.object({title:text,description:long,sport:z.enum([...sports,'Any endurance']),region:text,values:z.array(text).min(1).max(12),type:z.enum(offerTypes),compensation:z.array(z.enum(compensationOptions)).max(compensationOptions.length).transform(items=>[...new Set(items)]).optional(),budget:z.number().min(0).max(1e8),deadline:date,startDate:date,endDate:date,deliverables:long,status:z.enum(['draft','published','closed'])}).refine(v=>v.startDate<=v.endDate,{message:'End date must follow start date',path:['endDate']}).refine(v=>v.deadline<=v.endDate,{message:'Deadline must be before the end date',path:['deadline']});
+export type OfferInput = Omit<z.infer<typeof offerSchema>,'compensation'>&{compensation:Compensation[]};
 export interface Offer extends OfferInput {id:string;brandId:string;brandName:string;brandProfile:Profile;createdAt:string;applicationCount:number;myApplicationId?:string;myStatus?:string;match?:Match}
 export interface Match {score:number;factors:{label:string;points:number;maximum:number;reason:string}[];source:string}
 export function hasOfferFitData(profile:Partial<Profile>){
@@ -43,7 +63,7 @@ export function compatibility(profile:Profile, offer:Pick<Offer,'sport'|'region'
  const sport = offer.sport==='Any endurance'||profile.sports.includes(offer.sport);
  const region = offer.region.toLowerCase()==='anywhere'||profile.region.toLowerCase()===offer.region.toLowerCase();
  const shared=offer.values.filter(v=>profile.values.includes(v));
- const preferred=profile.lookingFor.includes(offer.type);
+ const preferred=normalizePreferences(profile.lookingFor).includes(offer.type);
  const factors=[{label:'Sport',points:sport?40:0,maximum:40,reason:`${sport?'Sport matches':'Sport does not match'}: athlete lists ${profile.sports.join(', ')}; the offer requests ${offer.sport}.`},
  {label:'Region',points:region?25:0,maximum:25,reason:`${region?'Location matches':'Location differs'}: athlete region is ${profile.region}; the offer region is ${offer.region}.`},
  {label:'Shared values',points:Math.round(20*shared.length/Math.max(1,offer.values.length)),maximum:20,reason:shared.length?shared.join(' · '):'No shared values declared.'},
@@ -55,4 +75,4 @@ export const statusLabels:Record<string,string>={submitted:'Submitted',reviewing
 export const deliverableStates=['pending','submitted','changes_requested','approved'] as const;
 export const deliverableLabels:Record<string,string>={pending:'Pending',submitted:'Submitted for review',changes_requested:'Changes requested',approved:'Approved'};
 export function deliverableNextStep(status:string,brand:boolean){return brand?(status==='submitted'?'Review the evidence and approve or request changes.':status==='changes_requested'?'Coordinate the requested changes with the athlete.':status==='approved'?'Approved. No further review needed.':'Await evidence or update the task with the athlete.'):(status==='submitted'?'The brand is reviewing your evidence.':status==='changes_requested'?'Coordinate the requested changes with the brand.':status==='approved'?'Approved by the brand.':'Coordinate the evidence and deadline with the brand.');}
-export function offerSupport(offer:Pick<Offer,'type'|'budget'>){return {label:offer.type==='Product'?'Estimated product value (EUR)':'Declared support value (EUR)',note:offer.type==='Product'?'Product support; this is an estimated value, not a cash payment.':'The brief does not separate cash, equipment and expenses. This value is not a confirmed cash payment; confirm the support mix with the brand.'};}
+export function offerSupport(offer:{type:string;budget:number;compensation?:Compensation[]}){if(offer.compensation?.length)return {label:'Declared support value (EUR)',note:'The declared value covers the listed support. Confirm the amounts and terms with the brand.'};return {label:offer.type==='Product'?'Estimated product value (EUR)':'Declared support value (EUR)',note:offer.type==='Product'?'Product support; this is an estimated value, not a cash payment.':'The brief does not separate cash, equipment and expenses. This value is not a confirmed cash payment; confirm the support mix with the brand.'};}

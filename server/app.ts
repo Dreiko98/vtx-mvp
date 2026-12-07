@@ -96,7 +96,7 @@ export function createApp(db:DB,options:{origin?:string;secureCookie?:boolean}={
  function offerRow(req:AuthRequest,o:Record<string,any>){
   const own=o.brand_id===req.user.id;
   const mine=one(db,'SELECT id,status FROM applications WHERE offer_id=? AND athlete_id=?',o.id,req.user.id);
-  return {id:o.id,brandId:o.brand_id,brandName:o.brand_name,brandProfile:json(o.brand_profile),title:o.title,description:o.description,sport:o.sport,region:o.region,values:json(o.values_json),type:o.type,budget:o.budget,deadline:o.deadline,startDate:o.start_date,endDate:o.end_date,deliverables:o.deliverables,status:o.status,createdAt:o.created_at,
+  return {id:o.id,brandId:o.brand_id,brandName:o.brand_name,brandProfile:json(o.brand_profile),title:o.title,description:o.description,sport:o.sport,region:o.region,values:json(o.values_json),type:o.type,compensation:json(o.compensation_json),budget:o.budget,deadline:o.deadline,startDate:o.start_date,endDate:o.end_date,deliverables:o.deliverables,status:o.status,createdAt:o.created_at,
    applicationCount:own?Number(one(db,'SELECT COUNT(*) AS n FROM applications WHERE offer_id=?',o.id)!.n):0,myApplicationId:mine?.id,myStatus:mine?.status,
    match:req.user.role==='athlete'?offerFit(json(req.user.profile),{sport:o.sport,region:o.region,values:json(o.values_json),type:o.type}):undefined};
  }
@@ -136,12 +136,13 @@ export function createApp(db:DB,options:{origin?:string;secureCookie?:boolean}={
  });
  route('post','/api/offers',(req,res)=>{
   role(req,'brand');const d=offerSchema.parse(req.body);check(d.status!=='published'||d.deadline>=today(),422,'Choose a future application deadline.');const oid=id();
-  run(db,'INSERT INTO offers(id,brand_id,title,description,sport,region,values_json,type,budget,deadline,start_date,end_date,deliverables,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',oid,req.user.id,d.title,d.description,d.sport,d.region,JSON.stringify(d.values),d.type,d.budget,d.deadline,d.startDate,d.endDate,d.deliverables,d.status);res.status(201).json({id:oid});
+  run(db,'INSERT INTO offers(id,brand_id,title,description,sport,region,values_json,type,compensation_json,budget,deadline,start_date,end_date,deliverables,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',oid,req.user.id,d.title,d.description,d.sport,d.region,JSON.stringify(d.values),d.type,JSON.stringify(d.compensation??[]),d.budget,d.deadline,d.startDate,d.endDate,d.deliverables,d.status);res.status(201).json({id:oid});
  });
  route('put','/api/offers/:id',(req,res)=>{
   role(req,'brand');const o=one(db,'SELECT * FROM offers WHERE id=? AND brand_id=?',String(req.params.id),req.user.id);check(o,404,'Offer not found.');
-  const d=offerSchema.parse(req.body);check(d.status!=='published'||d.deadline>=today(),422,'Choose a future application deadline.');
-  run(db,'UPDATE offers SET title=?,description=?,sport=?,region=?,values_json=?,type=?,budget=?,deadline=?,start_date=?,end_date=?,deliverables=?,status=? WHERE id=?',d.title,d.description,d.sport,d.region,JSON.stringify(d.values),d.type,d.budget,d.deadline,d.startDate,d.endDate,d.deliverables,d.status,o.id);res.json({ok:true});
+  const d=offerSchema.parse(req.body);
+  check(d.status!=='published'||d.deadline>=today()||(o.status==='published'&&d.deadline===o.deadline),422,'Choose a future application deadline.');
+  run(db,'UPDATE offers SET title=?,description=?,sport=?,region=?,values_json=?,type=?,compensation_json=?,budget=?,deadline=?,start_date=?,end_date=?,deliverables=?,status=? WHERE id=?',d.title,d.description,d.sport,d.region,JSON.stringify(d.values),d.type,d.compensation===undefined?o.compensation_json:JSON.stringify(d.compensation),d.budget,d.deadline,d.startDate,d.endDate,d.deliverables,d.status,o.id);res.json({ok:true});
  });
  route('post','/api/offers/:id/apply',(req,res)=>{
   role(req,'athlete');const {motivation}=z.object({motivation:long}).parse(req.body);
