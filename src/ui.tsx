@@ -26,6 +26,11 @@ export function ActionForm({onSubmit,children,label='Save changes',className='',
 export function Fold({title,children,open=false}:{title:ReactNode;children:ReactNode;open?:boolean}){return <details className="fold" open={open||undefined}><summary>{title}<ChevronDown size={18}/></summary><div className="fold-content">{children}</div></details>;}
 export function FilterBar({search,children,count=0,onReset}:{search:ReactNode;children:ReactNode;count?:number;onReset:()=>void}){return <div className="simple-toolbar">{search}<details className="filter-drawer"><summary>Filters{count>0&&<span className="filter-count">{count}</span>}<ChevronDown size={16}/></summary><div className="filter-options">{children}{count>0&&<button className="text-link" onClick={onReset}>Clear filters</button>}</div></details></div>;}
 
-export function DeliverableBadge({status}:{status:string}){return <span className={'badge '+status}>{deliverableLabels[status]||status}</span>;}
+export function DeliverableBadge({status,due}:{status:string;due?:string}){
+ const today=new Date();
+ const localDate=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`;
+ const overdue=!!due&&due<localDate&&(status==="pending"||status==="changes_requested");
+ return <span className={"badge deliverable-status "+(overdue?"overdue":status)}>{overdue?"Overdue":deliverableLabels[status]||status}</span>;
+}
 
 export function OfferFitBadge({match}:{match?:Match}){return <span className={'offer-fit-label '+(!match?'unavailable':match.score>=80?'strong':match.score>=60?'moderate':'limited')}><span>Offer Fit</span><strong>{offerFitLabel(match)}</strong></span>;}

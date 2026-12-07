@@ -7,4 +7,5 @@ import './workspace.css';
 import './login.css';
 import './navigation-detail.css';
 import './profile-story.css';
+import './deal-design.css';
 createRoot(document.getElementById('root')!).render(<React.StrictMode><BrowserRouter><App/></BrowserRouter></React.StrictMode>);
