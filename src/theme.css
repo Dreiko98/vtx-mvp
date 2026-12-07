@@ -1,0 +1,151 @@
+@font-face {
+  font-family: Archivo;
+  src: url('/fonts/archivo-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Martian Mono';
+  src: url('/fonts/martian-mono-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 800;
+  font-display: swap;
+}
+:root {
+  color-scheme: light;
+  --ink: #0a0a0a;
+  --muted: #4a5160;
+  --cream: #f1f3f7;
+  --card: #fff;
+  --surface: #e3e7ee;
+  --interaction: #edf0f5;
+  --line: #c4ccd8;
+  --accent: #c0221a;
+  --accent-hover: #9e1b12;
+  --red: #b82018;
+  --inverse: #1b1f25;
+  --on-dark: #fff;
+  --deal-red-tint: #fce8e6;
+  --deal-wine: #5a0e14;
+  --deal-teal: #006a5e;
+  --deal-teal-tint: #e0f5f2;
+  --deal-rose: #992944;
+  --deal-rose-tint: #fde9ee;
+  --closed: #4a5160;
+  --closed-tint: #e3e7ee;
+  --focus: #c0221a;
+  --scrim: #0a0a0a73;
+  --numeric: 'Martian Mono',ui-monospace,monospace;
+  font: 400 16px/1.5 Archivo,system-ui,sans-serif;
+  color: var(--ink);
+  background: var(--cream);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #f2f4f7;
+  --muted: #a6afbd;
+  --cream: #0d0f12;
+  --card: #1b1f25;
+  --surface: #15181d;
+  --interaction: #2a3038;
+  --line: #424a56;
+  --accent-hover: #a91c14;
+  --red: #ff8e83;
+  --deal-red-tint: #3a2124;
+  --deal-wine: #7a1620;
+  --deal-teal: #5ae0cc;
+  --deal-teal-tint: #1b393b;
+  --deal-rose: #ffadc0;
+  --deal-rose-tint: #3d2b34;
+  --closed: #c3cad4;
+  --closed-tint: #292f38;
+  --focus: #ff8e83;
+  --scrim: #000a;
+}
+body,.product-shell,.reference-login,.entry-main { color: var(--ink); background: var(--cream); }
+body { overflow-wrap: anywhere; }
+h1,h2,h3,h4 { letter-spacing: -.025em; text-transform: none; line-height: 1.15; }
+.product-shell .page h1,.entry-form h1 { font-size: clamp(2rem,4vw,2.5rem); }
+.product-shell .page h2 { font-size: clamp(1.3rem,2.4vw,1.75rem); }
+.product-shell .eyebrow,.entry-caption > span,.gate-role-label {
+  letter-spacing: .015em;
+  text-transform: none;
+}
+.overview-ledger strong,.report-totals strong,.index-state,.detail-amount,.offer-deal-value,.deal-amount {
+  font-family: var(--numeric);
+  font-variant-numeric: tabular-nums;
+}
+:where(input,textarea,select)::placeholder { color: var(--muted); opacity: 1; }
+input,select,textarea { accent-color: var(--accent); }
+select { background-image: none; appearance: auto; }
+:is(button,a,summary,input,select,textarea,[tabindex]):focus-visible,
+.product-shell :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.button,.entry-back,.entry-actions a,.appearance-toggle { min-height: 44px; }
+.icon-button { min-width: 44px; min-height: 44px; }
+.button.primary,.product-shell .button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-dark); }
+.button.primary:hover,.product-shell .button.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.button.selected,.toolbar > .button.selected { background: var(--interaction); color: var(--ink); border-color: var(--red); }
+.entry-actions { display: flex; align-items: center; gap: .75rem; }
+.entry-actions a { display: inline-flex; align-items: center; }
+.appearance-toggle[aria-pressed="true"],.mobile-appearance[aria-pressed="true"] { color: var(--red); }
+.gate-header .appearance-toggle:hover { background: #ffffff20; }
+.entry-header .appearance-toggle,.entry-header .entry-back { color: var(--ink); }
+.error { color: var(--red); background: var(--deal-red-tint); border-color: var(--red); }
+.modal-backdrop,.nav-scrim { background: var(--scrim); }
+.product-shell .badge {
+  --state-fg: var(--closed);
+  --state-bg: var(--closed-tint);
+  color: var(--state-fg);
+  background: var(--state-bg);
+  white-space: normal;
+  max-width: 100%;
+}
+.product-shell .badge:is(.active,.accepted,.approved,.completed) { --state-fg: var(--deal-teal); --state-bg: var(--deal-teal-tint); }
+.product-shell .badge:is(.submitted,.reviewing,.shortlisted,.negotiating,.proposed) { --state-fg: var(--deal-rose); --state-bg: var(--deal-rose-tint); }
+.product-shell .badge:is(.pending,.changes_requested,.rejected) { --state-fg: var(--red); --state-bg: var(--deal-red-tint); }
+.product-shell .badge.published { --state-fg: var(--ink); --state-bg: var(--card); border: 1px solid currentColor; }
+.product-shell .badge.overdue { --state-fg: var(--on-dark); --state-bg: var(--deal-wine); }
+.product-shell .text-link,.entry-signup a { color: var(--red); }
+.athlete-tabs b,.rail-unread { color: var(--on-dark); background: var(--accent); }
+:is(.fold,.card,.story-section,.result-partner-block,.opportunity-card,.application-summary-card) {
+  min-width: 0;
+}
+:is(.row,.actions,.detail-actions,.form-actions) > * { min-width: 0; }
+.modal-title h2 { overflow-wrap: anywhere; }
+@media (max-width:760px) {
+  .modal-backdrop { align-items: end; padding: 0; }
+  .modal,.modal.wide { width: 100%; max-height: 90dvh; border-radius: 20px 20px 0 0; margin: 0; padding-bottom: max(20px,env(safe-area-inset-bottom)); }
+  .product-shell .working-layout { min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,*::before,*::after { scroll-behavior: auto !important; }
+}
+@media print {
+  :root[data-theme] { color-scheme: light; --cream: #fff; --card: #fff; --surface: #f1f3f7; --ink: #0a0a0a; --muted: #4a5160; --line: #c4ccd8; --red: #b82018; }
+}
+
+.gate-header .appearance-toggle { pointer-events: auto; color: var(--ink); background: var(--card); }
+.role-gate .entry-veil,.entry-scene .entry-veil {
+  background: linear-gradient(to bottom,transparent 15%,color-mix(in srgb,var(--cream) 45%,transparent) 45%,var(--cream) 96%);
+}
+.gate-role-label,.gate-panel-content > p,.entry-caption > span { color: var(--muted); }
+.gate-title-row h2 { font-size: clamp(2.5rem,5vw,4rem); text-transform: none; }
+.gate-panel + .gate-panel,.gate-enter { border-color: var(--line); }
+.registration-scene { color: var(--on-dark); }
+.registration-scene .entry-caption > span { color: var(--on-dark); }
+.product-shell .story-section.story-training { background: var(--card) !important; color: var(--ink); }
+.product-shell .story-training :is(.eyebrow,p,small) { color: var(--muted); }
+.product-shell .story-training .story-icon { background: var(--surface); color: var(--ink); }
+.score.high { color: var(--deal-teal); background: var(--deal-teal-tint); }
+.score.mid { color: var(--deal-rose); background: var(--deal-rose-tint); }
+.score.low { color: var(--closed); background: var(--closed-tint); }
+
+.unread-count { background: var(--accent); color: var(--on-dark); }
+.product-shell .rail-mark > span { color: #ff8e83; }
+@media (max-width:760px) {
+  .split-toolbar { flex-wrap: wrap; }
+  .split-toolbar .deal-view-links { flex-basis: 100%; }
+  .split-toolbar .simple-toolbar { flex: 1 1 100%; flex-wrap: wrap; }
+  .split-toolbar .simple-toolbar > .search-input { min-width: 0; flex: 1 1 8rem; }
+  .product-shell .messages-page { grid-template-columns: minmax(0,1fr); }
+  .product-shell .message-list,.product-shell .chat { min-width: 0; }
+}

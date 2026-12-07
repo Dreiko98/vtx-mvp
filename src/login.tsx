@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {Link,useLocation,useNavigate,useSearchParams} from 'react-router-dom';
+import {AppearanceButton} from './appearance';
 import {Eye,EyeOff} from 'lucide-react';
 import {api,setCsrf,setAnimationSession} from './api';
 import {Registration} from './registration';
@@ -18,13 +19,13 @@ function RolePhotos({role}:{role:Role}){
 
 function RoleChoice(){
  return <main className="role-gate">
-  <header className="gate-header"><Link to="/" aria-label="VTX Athlete home"><Logo/></Link><span>Athletes × brands</span></header>
+  <header className="gate-header"><Link to="/" aria-label="VTX Athlete home"><Logo/></Link><AppearanceButton/></header>
   <h1 className="sr-only">Choose your account type</h1>
   {(['athlete','brand'] as const).map(role=><Link className={`gate-panel gate-${role}`} to={`/login?role=${role}`} key={role} aria-label={`Continue as ${role==='athlete'?'an athlete':'a brand'}`}>
    <RolePhotos role={role}/><div className="entry-veil"/>
    <div className="gate-panel-content"><span className="gate-role-label">{role==='athlete'?'I’m an athlete':'I’m a brand'}</span><div className="gate-title-row"><h2>{role==='athlete'?'Athlete':'Brand'}</h2><span className="gate-enter" aria-hidden="true">Enter</span></div><p>{role==='athlete'?'Find brands and manage your sponsorships.':'Post offers and find athletes for your brand.'}</p></div>
   </Link>)}
-  <span className="gate-prompt" aria-hidden="true">Pick your side</span>
+
  </main>;
 }
 
@@ -46,7 +47,7 @@ export function Login({onLogin}:{onLogin:(u:User)=>void}){
    <div className="entry-caption"><span>{role==='athlete'?'Athlete area':'Brand area'}</span><h2>{role==='athlete'?<>Your performance<br/>deserves a brand<br/>to match.</>:<>Find athletes<br/>who share<br/>your ambition.</>}</h2></div>
   </aside>
   <main className="entry-main">
-   <header className="entry-header"><Link to="/" aria-label="VTX Athlete home"><Logo/></Link><button className="entry-back" type="button" onClick={()=>navigate('/')}>Back</button></header>
+   <header className="entry-header"><Link to="/" aria-label="VTX Athlete home"><Logo/></Link><div className="entry-actions"><button className="entry-back" type="button" onClick={()=>navigate('/')}>Back</button><AppearanceButton/></div></header>
    <div className="entry-form" key="credentials">
     <div className="segmented entry-role-switch" data-role={role} role="group" aria-label="Account type">{(['athlete','brand'] as const).map(r=><button key={r} type="button" className={role===r?'selected':''} aria-pressed={role===r} onClick={()=>setParams({role:r})}>{r==='athlete'?'Athlete':'Brand'}</button>)}</div>
     <h1 ref={heading} tabIndex={-1}>Log in</h1>

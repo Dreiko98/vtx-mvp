@@ -1,11 +1,13 @@
 import {useEffect,useRef,useState} from 'react';
+import {useAppearance} from './appearance';
 import {NavLink,useLocation} from 'react-router-dom';
 import {Home,Compass,Briefcase,Handshake,ClipboardList,MessageCircle,ChartNoAxesCombined,UserRound,LogOut,Menu,X,Pin,PinOff,ChevronDown,Heart,Moon,Sun} from 'lucide-react';
 import type {User} from './domain';
 import {Logo,Monogram} from './ui';
 import {useNarrow} from './master-detail';
 
-export function ProductNav({user,unread,onLogout,night=false,onToggleNight}:{user:User;unread:number;onLogout:()=>void;night?:boolean;onToggleNight?:()=>void}){
+export function ProductNav({user,unread,onLogout}:{user:User;unread:number;onLogout:()=>void}){
+ const appearance=useAppearance(),night=appearance?.night,onToggleNight=appearance?.toggle;
  const mobile=useNarrow(),{pathname}=useLocation();
  const [open,setOpen]=useState(false),[pinned,setPinned]=useState(()=>{try{return localStorage.getItem('vtx-nav-pinned')==='true';}catch{return false;}});
  const toggle=useRef<HTMLButtonElement>(null),rail=useRef<HTMLElement>(null);
