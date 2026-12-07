@@ -4,9 +4,27 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {openDatabase,all,one} from '../server/db.ts';
+import {openDatabase,all,one,run} from '../server/db.ts';
 import {seed} from '../server/seed.ts';
 import {enrich} from '../server/enrich.ts';
+
+test('five-step athlete drafts resume at the corresponding stage without changing published profiles',()=>{
+ const db=openDatabase(':memory:');
+ try{
+  seed(db);
+  for(const [index,name] of ['lucia','marta','iker','sofia','diego'].entries()){
+   const uid='athlete-'+name;
+   run(db,'UPDATE users SET onboarding_complete=0 WHERE id=?',uid);
+   run(db,'INSERT INTO athlete_setup(user_id,step,preferences) VALUES (?,?,?)',uid,index+1,'{"age":31}');
+  }
+  run(db,"INSERT INTO athlete_setup(user_id,step) VALUES ('athlete-nerea',5)");
+  db.exec(readFileSync(new URL('../server/migrations/010_athlete_setup_three_steps.sql',import.meta.url),'utf8'));
+  const steps=['lucia','marta','iker','sofia','diego','nerea'].map(name=>one(db,'SELECT step FROM athlete_setup WHERE user_id=?','athlete-'+name)!.step);
+  assert.deepEqual(steps,[1,1,2,3,3,5]);
+  assert.equal(one(db,"SELECT preferences FROM athlete_setup WHERE user_id='athlete-lucia'")!.preferences,'{"age":31}');
+  assert.equal(one(db,"SELECT onboarding_complete FROM users WHERE id='athlete-nerea'")!.onboarding_complete,1);
+ }finally{db.close();}
+});
 
 test('tracking migration preserves a populated legacy database and backfills agreement and task data',()=>{
  const dir=mkdtempSync(join(tmpdir(),'vtx-migration-')),path=join(dir,'legacy.sqlite');

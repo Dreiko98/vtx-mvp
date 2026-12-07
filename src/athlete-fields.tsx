@@ -1,15 +1,22 @@
 import {useEffect,useState} from 'react';
 import {api} from './api';
-import {athleteGenders,expectedSupport,type AthleteDetails} from './athlete-setup';
+import {athleteGenders,expectedSupport,publicAthleteDetails,type AthleteDetails} from './athlete-setup';
 import {Chips,Field,Monogram} from './ui';
 
-export function AthleteIdentity({details,set}:{details:AthleteDetails;set:(value:AthleteDetails)=>void}){
- return <><div className="form-grid">
-  <Field label="Age in years (optional · private)"><input type="number" min={1} max={125} value={details.age??''} onChange={e=>set({...details,age:e.target.value===''?null:e.target.valueAsNumber})}/></Field>
-  <Field label="Gender (optional · private)"><select value={details.gender} onChange={e=>set({...details,gender:e.target.value as AthleteDetails['gender']})}><option value="">Prefer not to say</option>{athleteGenders.map(value=><option key={value}>{value}</option>)}</select></Field>
-  {details.gender==='Self-describe'&&<Field label="Describe your gender (private)"><input maxLength={100} value={details.genderDescription} onChange={e=>set({...details,genderDescription:e.target.value})}/></Field>}
-  <Field label="Pronouns (optional)"><input maxLength={60} value={details.pronouns} onChange={e=>set({...details,pronouns:e.target.value})}/></Field>
- </div><label><input type="checkbox" checked={details.sharePronouns} onChange={e=>set({...details,sharePronouns:e.target.checked})}/> Show my pronouns to brands</label></>;
+export function AthleteIdentity({details,set,required=false}:{details:AthleteDetails;set:(value:AthleteDetails)=>void;required?:boolean}){
+ const shared=publicAthleteDetails(details);
+ return <div>
+  <Field label="Age in years" hint={shared.publicAgeRange?'Brands see '+shared.publicAgeRange+'. Your exact age stays private.':'Your exact age stays private.'}><input required={required} type="number" min={1} max={125} value={details.age??''} onChange={e=>set({...details,age:e.target.value===''?null:e.target.valueAsNumber})}/></Field>
+  <AthleteVisibility label="Show my age range to brands" checked={details.shareAgeRange} onChange={shareAgeRange=>set({...details,shareAgeRange})}/>
+  <Field label="Gender" hint={shared.publicGender?'Visible to brands.':'Private.'}><select required={required} value={details.gender} onChange={e=>set({...details,gender:e.target.value as AthleteDetails['gender'],shareGender:e.target.value==='Prefer not to say'?false:details.shareGender})}><option value="">Choose a response</option>{athleteGenders.map(value=><option key={value}>{value}</option>)}</select></Field>
+  {details.gender==='Self-describe'&&<Field label="Describe your gender"><input required={required} maxLength={100} value={details.genderDescription} onChange={e=>set({...details,genderDescription:e.target.value})}/></Field>}
+  {details.gender!=='Prefer not to say'&&<AthleteVisibility label="Show my gender to brands" checked={details.shareGender} onChange={shareGender=>set({...details,shareGender})}/>}
+  <Field label="Pronouns (optional)" hint={shared.publicPronouns?'Visible to brands.':'Private.'}><input maxLength={60} value={details.pronouns} onChange={e=>set({...details,pronouns:e.target.value})}/></Field>
+  <AthleteVisibility label="Show my pronouns to brands" checked={details.sharePronouns} onChange={sharePronouns=>set({...details,sharePronouns})}/>
+ </div>;
+}
+export function AthleteVisibility({label,checked,onChange}:{label:string;checked:boolean;onChange:(value:boolean)=>void}){
+ return <label className="athlete-visibility"><input type="checkbox" checked={checked} onChange={e=>onChange(e.target.checked)}/> {label}</label>;
 }
 export function AthleteCompensation({details,set}:{details:AthleteDetails;set:(value:AthleteDetails)=>void}){
  return <><div className="field" role="group" aria-label="Expected compensation"><span>What would you like to receive?</span><Chips options={expectedSupport} selected={details.expected} onChange={value=>set({...details,expected:value as AthleteDetails['expected']})}/></div>
@@ -17,8 +24,10 @@ export function AthleteCompensation({details,set}:{details:AthleteDetails;set:(v
 }
 export function AthleteLinks({details,set}:{details:AthleteDetails;set:(value:AthleteDetails)=>void}){
  return <div className="form-grid">
-  <Field label="Instagram profile link (optional)" hint="Brands can open this link when you publish your profile."><input type="url" maxLength={1000} value={details.instagramUrl} onChange={e=>set({...details,instagramUrl:e.target.value})}/></Field>
-  <Field label="Strava profile link (optional)" hint="Shares your profile link with brands."><input type="url" maxLength={1000} value={details.stravaUrl} onChange={e=>set({...details,stravaUrl:e.target.value})}/></Field>
+  <div><Field label="Instagram profile link (optional)"><input type="url" maxLength={1000} value={details.instagramUrl} onChange={e=>set({...details,instagramUrl:e.target.value})}/></Field>
+   <AthleteVisibility label="Show my Instagram link to brands" checked={details.shareInstagram} onChange={shareInstagram=>set({...details,shareInstagram})}/></div>
+  <div><Field label="Strava profile link (optional)"><input type="url" maxLength={1000} value={details.stravaUrl} onChange={e=>set({...details,stravaUrl:e.target.value})}/></Field>
+   <AthleteVisibility label="Show my Strava link to brands" checked={details.shareStrava} onChange={shareStrava=>set({...details,shareStrava})}/></div>
  </div>;
 }
 export function AthletePhoto({name,value,onChange,onUploading}:{name:string;value:string;onChange:(value:string)=>void;onUploading:(value:boolean)=>void}){

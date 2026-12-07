@@ -7,7 +7,7 @@ import { all, hashToken, id, one, run, transaction, verifyPassword, passwordHash
 import {canSubmitDeliverable} from '../src/delivery.ts';
 import {evidenceFile,evidenceLimits} from './delivery-files.ts';
 import {demoIndex} from './demo-index.ts';
-import {athleteDetailsSchema,athleteDraftSchema,emptyAthleteDetails,type AthleteDetails} from '../src/athlete-setup.ts';
+import {athleteDetailsSchema,athleteDraftSchema,emptyAthleteDetails,athleteIdentityError,publicAthleteDetails,publicAthleteProfile,type AthleteDetails} from '../src/athlete-setup.ts';
 import {createInstagram} from './instagram.ts';
 import { offerFit, date, offerSchema, profileSchema, profileDraftSchema, emptyProfile, url } from '../src/domain.ts';
 
@@ -26,16 +26,16 @@ const evidenceRequired=(status:string)=>status==='submitted'||status==='approved
 export function createApp(db:DB,options:{origin?:string;secureCookie?:boolean}={}){
  const athleteSetup=(uid:string)=>one(db,'SELECT step,preferences FROM athlete_setup WHERE user_id=?',uid);
  const detailsOf=(setup:ReturnType<typeof athleteSetup>):AthleteDetails=>setup?athleteDetailsSchema.parse(json(setup.preferences)):emptyAthleteDetails();
- const person=(row:Record<string,any>)=>{
+ const person=(row:Record<string,any>,own=false)=>{
   const athlete=row.role==='athlete',details=athlete?detailsOf(athleteSetup(row.id)):undefined;
-  return {id:row.id,name:row.name,role:row.role,profile:{tags:[],photoUrl:'',...json(row.profile)},index:athlete?demoIndex(db,row.id):undefined,
-   publicPronouns:details?.sharePronouns?details.pronouns||undefined:undefined,
-   publicInstagramUrl:details?.instagramUrl||undefined,publicStravaUrl:details?.stravaUrl||undefined};
+  const profile={tags:[],photoUrl:'',...json(row.profile)};
+  return {id:row.id,name:row.name,role:row.role,profile:details&&!own?publicAthleteProfile(profile,details):profile,index:athlete?demoIndex(db,row.id):undefined,
+   ...(details?publicAthleteDetails(details):{})};
  };
  const authUser=(row:Record<string,any>)=>{
   const setup=row.role==='athlete'?athleteSetup(row.id):undefined;
-  return {...person(row),email:row.email,onboarding:{step:row.onboarding_step,complete:!!row.onboarding_complete},
-   athleteStep:row.role==='athlete'?setup?.step??1:undefined,athleteDetails:row.role==='athlete'?detailsOf(setup):undefined};
+  return {...person(row,true),email:row.email,onboarding:{step:row.onboarding_step,complete:!!row.onboarding_complete},
+   athleteStep:row.role==='athlete'?Math.min(setup?.step??1,3):undefined,athleteDetails:row.role==='athlete'?detailsOf(setup):undefined};
  };
  const app=express(); const origin=options.origin||'http://127.0.0.1:3000';
  const instagram=createInstagram(db,origin);
@@ -120,7 +120,7 @@ export function createApp(db:DB,options:{origin?:string;secureCookie?:boolean}={
  }
  route('get','/api/auth/me',(req,res)=>res.json({user:authUser(req.user),csrf:req.session.csrf,animationKey:req.session.token_hash.slice(0,20)}));
  route('post','/api/auth/logout',(req,res)=>{run(db,'DELETE FROM sessions WHERE token_hash=?',req.session.token_hash);res.clearCookie('vtx_session',{path:'/'});res.json({ok:true});});
- const athleteSetupInput=z.object({step:z.number().int().min(1).max(5),name:short,profile:profileDraftSchema,details:athleteDetailsSchema,complete:z.boolean().default(false)});
+ const athleteSetupInput=z.object({step:z.number().int().min(1).max(3),name:short,profile:profileDraftSchema,details:athleteDetailsSchema,complete:z.boolean().default(false)});
  function validatePhoto(uid:string,photoUrl:string){
   if(photoUrl.startsWith('/api/athlete-photo/'))check(one(db,'SELECT 1 FROM athlete_photos WHERE id=? AND user_id=?',photoUrl.split('/').at(-1)!,uid),422,'Choose a photo uploaded to your account.');
  }
@@ -137,7 +137,11 @@ export function createApp(db:DB,options:{origin?:string;secureCookie?:boolean}={
   check(!req.user.onboarding_complete,409,'Manage your published profile from Profile.');
   const d=athleteSetupInput.parse(req.body);
   if(d.profile.bio!==json(req.user.profile).bio)athleteDraftSchema.parse(d.profile);
-  if(d.complete)check(d.profile.sports.length&&d.profile.region,422,'Choose a sport and enter your country or region before publishing.');
+  if(d.complete){
+   const identityError=athleteIdentityError(d.details);
+   check(!identityError,422,identityError);
+   check(d.profile.sports.length&&d.profile.region,422,'Choose a sport and enter your country or region before publishing.');
+  }
   validatePhoto(req.user.id,d.profile.photoUrl);
   transaction(db,()=>{
    saveAthleteDetails(req.user.id,d.step,d.details);
@@ -164,8 +168,8 @@ export function createApp(db:DB,options:{origin?:string;secureCookie?:boolean}={
   });
  });
  route('get','/api/athlete-photo/:id',(req,res)=>{
-  const uid=String(req.params.id),photo=one(db,`SELECT p.mime,p.bytes FROM athlete_photos p JOIN users u ON u.id=p.user_id
-   WHERE p.id=? AND (u.id=? OR (?='brand' AND u.onboarding_complete=1 AND json_extract(u.profile,'$.photoUrl')=?))`,uid,req.user.id,req.user.role,'/api/athlete-photo/'+uid);
+  const uid=String(req.params.id),photo=one(db,`SELECT p.mime,p.bytes FROM athlete_photos p JOIN users u ON u.id=p.user_id LEFT JOIN athlete_setup setup ON setup.user_id=u.id
+   WHERE p.id=? AND (u.id=? OR (?='brand' AND u.onboarding_complete=1 AND COALESCE(json_extract(setup.preferences,'$.sharePhoto'),1)=1 AND json_extract(u.profile,'$.photoUrl')=?))`,uid,req.user.id,req.user.role,'/api/athlete-photo/'+uid);
   check(photo,404,'Photo not found.');
   res.type(photo.mime).send(Buffer.from(photo.bytes));
  });
@@ -190,6 +194,7 @@ export function createApp(db:DB,options:{origin?:string;secureCookie?:boolean}={
  });
  route('delete','/api/instagram',(req,res)=>{role(req,'athlete');instagram.disconnect(req.user.id);res.json(instagram.status(req.user.id));});
  route('put','/api/onboarding',(req,res)=>{
+  role(req,'brand');
   const d=z.object({step:z.number().int().min(1).max(3),profile:profileDraftSchema,complete:z.boolean().default(false)}).parse(req.body);
   if(d.complete){profileSchema.parse(d.profile);if(req.user.role==='brand')check(!!d.profile.sector.trim(),422,'Add your brand sector.');}
   run(db,'UPDATE users SET profile=?,onboarding_step=?,onboarding_complete=? WHERE id=?',JSON.stringify(d.profile),d.complete?3:d.step,Number(d.complete),req.user.id);
@@ -204,7 +209,7 @@ export function createApp(db:DB,options:{origin?:string;secureCookie?:boolean}={
   transaction(db,()=>{
    run(db,'UPDATE users SET name=?,profile=? WHERE id=?',data.name,JSON.stringify(data.profile),req.user.id);
    if(req.user.role==='athlete'){
-    if(data.athleteDetails)saveAthleteDetails(req.user.id,athleteSetup(req.user.id)?.step??5,data.athleteDetails);
+    if(data.athleteDetails)saveAthleteDetails(req.user.id,Math.min(athleteSetup(req.user.id)?.step??3,3),data.athleteDetails);
     discardOtherPhotos(req.user.id,data.profile.photoUrl);
    }
   });
@@ -215,7 +220,7 @@ export function createApp(db:DB,options:{origin?:string;secureCookie?:boolean}={
   res.json(people.map(p=>({...person(p),saved:!!one(db,'SELECT 1 FROM saved_profiles WHERE user_id=? AND target_id=?',req.user.id,p.id)})));
  });
  route('get','/api/people/:id',(req,res)=>{
-  const p=one(db,'SELECT id,name,role,profile FROM users WHERE id=? AND (role<>? OR id=?) AND (onboarding_complete=1 OR id=?)',String(req.params.id),req.user.role,req.user.id,req.user.id);check(p,404,'Profile not found.');res.json(person(p));
+  const p=one(db,'SELECT id,name,role,profile FROM users WHERE id=? AND (role<>? OR id=?) AND (onboarding_complete=1 OR id=?)',String(req.params.id),req.user.role,req.user.id,req.user.id);check(p,404,'Profile not found.');res.json(person(p,p.id===req.user.id));
  });
  route('post','/api/people/:id/view',(req,res)=>{
   const p=one(db,'SELECT id FROM users WHERE id=? AND role<>? AND onboarding_complete=1',String(req.params.id),req.user.role);check(p,404,'Profile not found.');
@@ -258,7 +263,9 @@ export function createApp(db:DB,options:{origin?:string;secureCookie?:boolean}={
   const a=application(req,String(req.params.id));
   const offer=one(db,'SELECT * FROM offers WHERE id=?',a.offer_id)!;
   const {budget:omittedBudget,offer_deliverables:omittedDeliverables,...safe}=a;
-  res.json({...safe,athleteIndex:demoIndex(db,a.athlete_id),athlete_profile:json(a.athlete_profile),brand_profile:json(a.brand_profile),
+  const details=detailsOf(athleteSetup(a.athlete_id)),athleteProfile=json(a.athlete_profile);
+  res.json({...safe,athleteIndex:demoIndex(db,a.athlete_id),athlete_profile:req.user.role==='brand'?publicAthleteProfile(athleteProfile,details):athleteProfile,
+   athletePublicDetails:publicAthleteDetails(details),brand_profile:json(a.brand_profile),
    offerFit:offerFit(json(a.athlete_profile),{sport:offer.sport,region:offer.region,values:json(offer.values_json),type:offer.type}),
    events:all(db,'SELECT e.id,e.status,e.created_at,u.name AS actor_name FROM application_events e JOIN users u ON u.id=e.actor_id WHERE application_id=? ORDER BY e.created_at,e.rowid',a.id),
    sponsorshipId:one(db,'SELECT id FROM sponsorships WHERE application_id=?',a.id)?.id});
