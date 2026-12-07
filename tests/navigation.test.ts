@@ -27,7 +27,11 @@ test('desktop and mobile interaction paths preserve orientation, mutations and p
  const db=openDatabase(':memory:');seed(db);enrich(db);
  run(db,`INSERT INTO offers(id,brand_id,title,description,sport,region,values_json,type,budget,deadline,start_date,end_date,deliverables,status,created_at) SELECT 'ux-opportunity',brand_id,'UX Trail Team',description,sport,region,values_json,type,budget,'2099-06-01','2099-07-01','2099-12-31',deliverables,'published',created_at FROM offers WHERE brand_id='brand-vertice' LIMIT 1`);
  run(db,`INSERT INTO offers(id,brand_id,title,description,sport,region,values_json,type,budget,deadline,start_date,end_date,deliverables,status,created_at) SELECT 'ux-home',brand_id,'Home Trail Team',description,sport,region,values_json,type,budget,deadline,start_date,end_date,deliverables,status,created_at FROM offers WHERE id='ux-opportunity'`);
- const origin='http://127.0.0.1:3000',server=createApp(db,{origin}).listen(0,'127.0.0.1');await new Promise<void>(r=>server.once('listening',r));
+ const origin='http://127.0.0.1:3000';
+ const previousSynthetic=process.env.INSTAGRAM_SYNTHETIC;process.env.INSTAGRAM_SYNTHETIC='true';
+ const server=createApp(db,{origin}).listen(0,'127.0.0.1');
+ if(previousSynthetic===undefined)delete process.env.INSTAGRAM_SYNTHETIC;else process.env.INSTAGRAM_SYNTHETIC=previousSynthetic;
+ await new Promise<void>(r=>server.once('listening',r));
  const base=`http://127.0.0.1:${(server.address() as {port:number}).port}`,nativeFetch=globalThis.fetch;let cookie='',user:any;
  globalThis.fetch=async(input:any,init:any={})=>{
   const headers=new Headers(init.headers);headers.set('origin',origin);if(cookie)headers.set('cookie',cookie);
@@ -47,7 +51,7 @@ test('desktop and mobile interaction paths preserve orientation, mutations and p
  function button(text:string){const buttons=Array.from(document.querySelectorAll<HTMLButtonElement>('button'));const el=buttons.find(b=>b.textContent?.trim()===text)||buttons.find(b=>b.textContent?.includes(text));assert.ok(el,`Missing button ${text}`);return el;}
  async function click(el:HTMLElement){await act(async()=>{el.click();await new Promise(r=>setTimeout(r,25));});}
  async function input(selector:string,value:string){const el=document.querySelector(selector) as HTMLInputElement;assert.ok(el);const prototype=el.tagName==='TEXTAREA'?w.HTMLTextAreaElement.prototype:w.HTMLInputElement.prototype;await act(async()=>{Object.getOwnPropertyDescriptor(prototype,'value')!.set!.call(el,value);el.dispatchEvent(new w.Event('input',{bubbles:true}));});}
- async function waitFor(selector:string){for(let i=0;i<100;i++){if(document.querySelector(selector))return;await act(async()=>{await new Promise(r=>setTimeout(r,10));});}assert.fail('Timed out waiting for '+selector);}
+ async function waitFor(selector:string,attempts=100){for(let i=0;i<attempts;i++){if(document.querySelector(selector))return;await act(async()=>{await new Promise(r=>setTimeout(r,10));});}assert.fail('Timed out waiting for '+selector);}
  async function select(selector:string,value:string){const el=document.querySelector<HTMLSelectElement>(selector)!;assert.ok(el);await act(async()=>{Object.getOwnPropertyDescriptor(w.HTMLSelectElement.prototype,'value')!.set!.call(el,value);el.dispatchEvent(new w.Event('change',{bubbles:true}));await new Promise(r=>setTimeout(r,25));});}
  try{
   await login('lucia');
@@ -194,12 +198,24 @@ test('desktop and mobile interaction paths preserve orientation, mutations and p
    narrow=true;await act(async()=>root!.render(h(MemoryRouter,{initialEntries:['/register?role=athlete']},h(App))));await waitFor('.entry-form input[autocomplete="name"]');
    await input('.entry-form input[autocomplete="name"]','Signup flow athlete');await input('.entry-form input[type="email"]','signup-flow@example.com');await input('.entry-form input[type="password"]','ValidPassword123!');
    await act(async()=>{document.querySelector('.entry-form form')!.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await new Promise(r=>setTimeout(r,80));});await waitFor('.onboarding-page');
-   await click(button('Trail running'));await input('[aria-label="Setup country"]','Spain');
    async function submitSetup(){await act(async()=>{document.querySelector('.onboarding-page form')!.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await new Promise(r=>setTimeout(r,80));});}
-   await submitSetup();await click(button('Community'));await click(button('Ambassador'));await click(button('Vegan'));await click(button('Save & exit'));await waitFor('.home-next-step');
+   const nameInput='.onboarding-page input[required]';
+   assert.equal(document.querySelector<HTMLInputElement>(nameInput)!.value,'Signup flow athlete');
+   await input(nameInput,'Signup flow athlete edited');
+   await submitSetup();
+   await click(button('Trail running'));await input('[aria-label="Setup country"]','Spain');
+   await submitSetup();await click(button('Save & exit'));await waitFor('.home-next-step');
    assert.match(document.querySelector('.banner-index')!.textContent!,/Pending evaluation/);assert.equal(document.querySelector('.banner-index svg'),null);
-   await click(document.querySelector<HTMLAnchorElement>('.home-next-step a[href="/onboarding"]')!);await waitFor('.onboarding-page');assert.match(document.querySelector('.onboarding-page h2')!.textContent!,/Partnership preferences/);
-   assert.equal(button('Vegan').getAttribute('aria-pressed'),'true');await submitSetup();await submitSetup();await waitFor('.index-introduction');assert.match(document.querySelector('.index-introduction')!.textContent!,/TPI.*Training.*API.*Competition.*SPI.*Social/);assert.match(document.querySelector('.index-state')!.textContent!,/Pending evaluation/);
+   await click(document.querySelector<HTMLAnchorElement>('.home-next-step a[href="/onboarding"]')!);await waitFor('.onboarding-page');
+   assert.match(document.querySelector('.onboarding-page h2')!.textContent!,/Preferences/);
+   await submitSetup();await waitFor('.onboarding-page .field .button');
+   await click(button('Connect Instagram'));await waitFor('[role="dialog"]');
+   await click(button('Continue in VTX'));assert.equal(document.querySelector('[role="dialog"]'),null);
+   await submitSetup();
+   await waitFor('.onboarding-page .field ul',300);
+   assert.match(document.querySelector('.onboarding-page .field ul')!.textContent!,/Strength training/);
+   await click(button('Vegan'));await submitSetup();await waitFor('.index-state');
+   assert.match(document.querySelector('.index-state')!.textContent!,/Pending evaluation/);
    await click(Array.from(document.querySelectorAll<HTMLAnchorElement>('a')).find(a=>a.textContent==='Go to Home')!);await waitFor('.home-greeting');
    const fresh=(await api('/auth/me')).user;assert.equal(fresh.onboarding.complete,true);assert.equal(fresh.index,undefined);assert.deepEqual(fresh.profile.tags,['Vegan']);
    await click(document.querySelector<HTMLAnchorElement>('nav a[href="/profile"]')!);await waitFor('.profile-page');await click(button('Edit profile'));await click(button('Adventure'));

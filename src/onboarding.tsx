@@ -6,7 +6,14 @@ import {sports,values,offerTypes,normalizePreferences,preferenceLabel,tagCatalog
 import {ActionForm,Card,Chips,Field,Header} from './ui';
 import {VtxIndex} from './vtx-index';
 
+import {AthleteOnboarding} from './athlete-onboarding';
+
 export function Onboarding(){
+ const {user}=useWorkspace();
+ return user.role==='athlete'?<AthleteOnboarding/>:<BrandOnboarding/>;
+}
+
+function BrandOnboarding(){
  const {user,reloadUser,refresh}=useWorkspace(),navigate=useNavigate(),athlete=user.role==='athlete';
  const [step,setStep]=useState(user.onboarding?.step||1),[p,setP]=useState<Profile>({...emptyProfile(),...user.profile}),[finished,setFinished]=useState(false),[saved,setSaved]=useState('');
  const set=(key:keyof Profile,value:any)=>setP(old=>({...old,[key]:value}));

@@ -22,8 +22,8 @@ export function normalizePreferences(preferences:string[]){
  return [...new Set(preferences.map(type=>type==='Event'?'Event Appearance':type==='Sponsorship'?'Athlete Sponsorship':type))];
 }
 export const preferenceLabel = (type:string) => type==='Product'?'Product Included':offerTypeLabel(normalizePreferences([type])[0]);
-export const values = ['Sustainability','Community','Performance',"Women’s sport",'Adventure','Inclusion'];
-export const tagCatalog=[...sports,'Vegan','Vegetarian','Sustainability','Community','Adventure','Women in sport'] as const;
+export const values = ['Sustainability','Community','Performance',"Women’s sport",'Adventure','Inclusion','Grassroots sport'];
+export const tagCatalog=[...sports,'Vegan','Vegetarian','Sustainability','Community','Adventure','Women in sport','Strength training','Mobility','Recovery','Wellbeing','Plant-based recipes'] as const;
 const optionalText=z.string().trim().max(300).default('');
 const text = z.string().trim().min(1).max(300);
 const long = z.string().trim().min(1).max(6000);
@@ -36,15 +36,15 @@ export const profileSchema = z.object({
  audience: z.string().max(1000), training: z.string().max(1500),
  competitions: z.array(z.object({year:z.number().int().min(1950).max(2100),name:text,result:text,url,sport:z.string().max(100).optional()})).max(40),
  experience: z.array(z.object({name:text,role:text,period:text,description:z.string().max(2000)})).max(20),
- tags:z.array(z.enum(tagCatalog)).max(12).default([]),photoUrl:url.default(''),
+ tags:z.array(z.enum(tagCatalog)).max(12).default([]),photoUrl:z.union([url,z.string().regex(/^\/api\/athlete-photo\/[a-f0-9-]{36}$/)]).default(''),
  sector: z.string().max(300), teamSize: z.string().max(100), level: z.string().max(100)
 });
 export const profileDraftSchema=profileSchema.extend({region:z.string().trim().max(300),sports:z.array(text).max(12),values:z.array(text).max(12),lookingFor:z.array(text).max(8)});
 export function emptyProfile(){return profileDraftSchema.parse({headline:'',location:'',region:'',bio:'',sports:[],values:[],website:'',contact:'',availability:'',lookingFor:[],socials:[],audience:'',training:'',competitions:[],experience:[],sector:'',teamSize:'',level:''});}
 export type Profile = z.infer<typeof profileSchema>;
 export interface DemoIndexEvaluation {kind:'synthetic-example';score:number;dimensions:Record<'TPI'|'API'|'SPI',{score:number;note:string}>;source:string}
-export interface Person {id:string;name:string;role:'athlete'|'brand';profile:Profile;index?:DemoIndexEvaluation;saved?:boolean;views?:number}
-export interface User extends Person {email:string;onboarding?:{step:number;complete:boolean}}
+export interface Person {id:string;name:string;role:'athlete'|'brand';profile:Profile;index?:DemoIndexEvaluation;publicPronouns?:string;publicInstagramUrl?:string;publicStravaUrl?:string;saved?:boolean;views?:number}
+export interface User extends Person {email:string;athleteDetails?:import('./athlete-setup.ts').AthleteDetails;athleteStep?:number;onboarding?:{step:number;complete:boolean}}
 export const searchText=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 export const offerSchema = z.object({title:text,description:long,sport:z.enum([...sports,'Any endurance']),region:text,values:z.array(text).min(1).max(12),type:z.enum(offerTypes),compensation:z.array(z.enum(compensationOptions)).max(compensationOptions.length).transform(items=>[...new Set(items)]).optional(),budget:z.number().min(0).max(1e8),deadline:date,startDate:date,endDate:date,deliverables:long,status:z.enum(['draft','published','closed'])}).refine(v=>v.startDate<=v.endDate,{message:'End date must follow start date',path:['endDate']}).refine(v=>v.deadline<=v.endDate,{message:'Deadline must be before the end date',path:['deadline']});
 export type OfferInput = Omit<z.infer<typeof offerSchema>,'compensation'>&{compensation:Compensation[]};
