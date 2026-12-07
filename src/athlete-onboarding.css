@@ -29,8 +29,8 @@
  transition: background-color .18s ease, color .18s ease;
 }
 .athlete-step img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; border-radius: calc(var(--setup-radius) - 7px); }
-.athlete-step.identity img { object-position: center 45%; }
-.athlete-step.preferences img { object-position: center 40%; }
+.athlete-step.identity img { object-position: 52% 55%; }
+.athlete-step.preferences img { object-position: center 51%; }
 .athlete-step.review img { object-position: center 56%; }
 .athlete-step-caption {
  display: flex;
@@ -82,6 +82,13 @@ body:has(.athlete-step-dialog[open]) { overflow: hidden; }
 .athlete-setup-error { font-weight: 650; }
 .athlete-visibility { display: flex; align-items: baseline; gap: .45rem; margin-block: .25rem .75rem; font-size: .88rem; }
 .athlete-visibility input { flex: 0 0 auto; accent-color: var(--accent); }
+.athlete-collaboration-guide summary { width: fit-content; color: var(--ink); cursor: pointer; text-decoration: underline; text-underline-offset: .2em; }
+.athlete-collaboration-guide dl { display: grid; gap: .75rem; margin-block: .85rem 0; padding: 1rem; border: 1px solid var(--line); border-radius: 10px; }
+.athlete-collaboration-guide dt { font-weight: 700; }
+.athlete-collaboration-guide dd { margin: .15rem 0 0; color: var(--muted); }
+.athlete-review-tags h3, .athlete-social-accounts h3 { margin-block: 0 .55rem; }
+.athlete-social-accounts { padding-block-start: 1.15rem; }
+.athlete-social-link { margin-block-start: .9rem; }
 @media (max-width: 760px) {
  .onboarding-page.athlete-onboarding { min-block-size: auto; }
  .athlete-steps { grid-template-columns: minmax(0,420px); justify-content: center; }

@@ -36,7 +36,13 @@ export function Modal({title,children,onClose,wide=false}:{title:string;children
  </div>;
 }
 export function Field({label,children,hint}:{label:string;children:ReactNode;hint?:string}){return <label className="field"><span>{label}</span>{children}{hint&&<small>{hint}</small>}</label>;}
-export function Chips({options,selected,onChange,label=(value)=>value}:{options:readonly string[];selected:readonly string[];onChange:(s:string[])=>void;label?:(value:string)=>string}){return <div className="chips">{options.map(v=><button type="button" aria-pressed={selected.includes(v)} key={v} className={'chip '+(selected.includes(v)?'selected':'')} onClick={()=>onChange(selected.includes(v)?selected.filter(s=>s!==v):[...selected,v])}>{selected.includes(v)&&<Check size={14}/>} {label(v)}</button>)}</div>;}
+export function Chips({options,selected,onChange,label=(value)=>value,maxSelected=Infinity}:{options:readonly string[];selected:readonly string[];onChange:(s:string[])=>void;label?:(value:string)=>string;maxSelected?:number}){
+ return <div className="chips">{options.map(value=>{
+  const active=selected.includes(value);
+  return <button type="button" aria-pressed={active} disabled={!active&&selected.length>=maxSelected} key={value} className={'chip '+(active?'selected':'')}
+   onClick={()=>onChange(active?selected.filter(item=>item!==value):[...selected,value])}>{active&&<Check size={14}/>} {label(value)}</button>;
+ })}</div>;
+}
 export function ActionForm({onSubmit,children,label='Save changes',className='',secondary,disabled=false}:{onSubmit:()=>Promise<unknown>;children:ReactNode;label?:string;className?:string;secondary?:ReactNode;disabled?:boolean}){
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  async function submit(e:FormEvent){e.preventDefault();setBusy(true);setError('');try{await onSubmit();}catch(e){setError((e as Error).message);}finally{setBusy(false);}}

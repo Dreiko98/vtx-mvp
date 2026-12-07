@@ -22,12 +22,12 @@ export function AthleteCompensation({details,set}:{details:AthleteDetails;set:(v
  return <><div className="field" role="group" aria-label="Expected compensation"><span>What would you like to receive?</span><Chips options={expectedSupport} selected={details.expected} onChange={value=>set({...details,expected:value as AthleteDetails['expected']})}/></div>
  <label><input type="checkbox" checked={details.paidOnly} onChange={e=>set({...details,paidOnly:e.target.checked})}/> Only recommend paid collaborations</label></>;
 }
-export function AthleteLinks({details,set}:{details:AthleteDetails;set:(value:AthleteDetails)=>void}){
- return <div className="form-grid">
-  <div><Field label="Instagram profile link (optional)"><input type="url" maxLength={1000} value={details.instagramUrl} onChange={e=>set({...details,instagramUrl:e.target.value})}/></Field>
-   <AthleteVisibility label="Show my Instagram link to brands" checked={details.shareInstagram} onChange={shareInstagram=>set({...details,shareInstagram})}/></div>
-  <div><Field label="Strava profile link (optional)"><input type="url" maxLength={1000} value={details.stravaUrl} onChange={e=>set({...details,stravaUrl:e.target.value})}/></Field>
-   <AthleteVisibility label="Show my Strava link to brands" checked={details.shareStrava} onChange={shareStrava=>set({...details,shareStrava})}/></div>
+export function AthleteLinks({details,set,platform='both'}:{details:AthleteDetails;set:(value:AthleteDetails)=>void;platform?:'both'|'instagram'|'strava'}){
+ return <div className={platform==='both'?'form-grid':'athlete-social-link'}>
+  {platform!=='strava'&&<div><Field label="Instagram profile link (optional)"><input type="url" maxLength={1000} value={details.instagramUrl} onChange={e=>set({...details,instagramUrl:e.target.value})}/></Field>
+   <AthleteVisibility label="Show my Instagram link to brands" checked={details.shareInstagram} onChange={shareInstagram=>set({...details,shareInstagram})}/></div>}
+  {platform!=='instagram'&&<div><Field label="Strava profile link (optional)"><input type="url" maxLength={1000} value={details.stravaUrl} onChange={e=>set({...details,stravaUrl:e.target.value})}/></Field>
+   <AthleteVisibility label="Show my Strava link to brands" checked={details.shareStrava} onChange={shareStrava=>set({...details,shareStrava})}/></div>}
  </div>;
 }
 export function AthletePhoto({name,value,onChange,onUploading}:{name:string;value:string;onChange:(value:string)=>void;onUploading:(value:boolean)=>void}){

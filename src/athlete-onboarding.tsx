@@ -12,10 +12,18 @@ import {PublicProfile} from './public-profile';
 import {VtxIndex} from './vtx-index';
 
 const sections=[
- {title:'Your profile',image:'/assets/landing-athlete.jpg',className:'identity'},
- {title:'Partnership preferences',image:'/assets/landing-brand.jpg',className:'preferences'},
+ {title:'Your profile',image:'/assets/onboarding-profile.jpg',className:'identity'},
+ {title:'Partnership preferences',image:'/assets/onboarding-partnership.jpg',className:'preferences'},
  {title:'Review & publish',image:'/assets/profile-cover.jpg',className:'review'}
 ];
+const collaborationGuide=[
+ ['Ambassador','Represent a brand on an ongoing basis, such as for an entire season.'],
+ ['Content','Create or publish specific work for a brand, such as photos, videos or reels.'],
+ ['Event Appearance','Attend or take part in an event at a brand’s request, such as a launch or a talk.'],
+ ['Athlete Sponsorship','Get support for your sport, such as equipment, entry fees or travel.'],
+ ['Affiliate Program','Earn commission on sales attributed to your link or code.'],
+ ['Product testing','Try a product and share your feedback with the brand.']
+] as const;
 const easing='cubic-bezier(.2,.7,.25,1)';
 const reduceMotion=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 function cardTransform(panel:DOMRect,card:DOMRect){
@@ -166,14 +174,32 @@ export function AthleteOnboarding(){
      </div>
     </>}
     {step===2&&<>
-     <div className="field"><span>Collaboration types</span><Chips options={options} selected={normalizePreferences(profile.lookingFor)} label={preferenceLabel} onChange={v=>set('lookingFor',v)}/></div>
+     <div className="field" role="group" aria-label="Collaboration types">
+      <span>Collaboration types</span>
+      <Chips options={options} selected={normalizePreferences(profile.lookingFor)} label={preferenceLabel} onChange={v=>set('lookingFor',v)}/>
+      <details className="athlete-collaboration-guide">
+       <summary>What do these mean?</summary>
+       <dl>{collaborationGuide.map(([type,description])=><div key={type}><dt>{preferenceLabel(type)}</dt><dd>{description}</dd></div>)}</dl>
+      </details>
+     </div>
      <AthleteCompensation details={details} set={setDetails}/>
      <div className="field"><span>What do you value in a brand?</span><Chips options={values} selected={profile.values} onChange={v=>set('values',v)}/></div>
     </>}
     {step===3&&<>
-     <InstagramConnection returnTo="/onboarding" beforeConnect={()=>save(3)} selected={profile.tags} onTag={tag=>set('tags',[...profile.tags,tag as Profile['tags'][number]])}/>
-     <AthleteLinks details={details} set={setDetails}/>
-     <div className="athlete-setup-section field"><span>Tags brands can use to find you</span><Chips options={tagCatalog} selected={profile.tags} onChange={tags=>set('tags',tags as Profile['tags'])}/></div>
+     <InstagramConnection returnTo="/onboarding" beforeConnect={()=>save(3)}
+      manualLink={<AthleteLinks details={details} set={setDetails} platform="instagram"/>}
+      renderTags={suggested=><section className="field athlete-review-tags" aria-labelledby="athlete-review-tags-title">
+       <h3 id="athlete-review-tags-title">Tags brands can use to find you</h3>
+       {suggested.length>0&&<div className="field" role="group" aria-label="Suggested tags">
+        <span>Suggested tags</span>
+        <Chips options={suggested} selected={profile.tags} onChange={tags=>set('tags',tags as Profile['tags'])} maxSelected={12}/>
+       </div>}
+       <div role="group" aria-label="Tag catalog">
+        <Chips options={tagCatalog} selected={profile.tags} onChange={tags=>set('tags',tags as Profile['tags'])} maxSelected={12}/>
+       </div>
+      </section>}>
+      <AthleteLinks details={details} set={setDetails} platform="strava"/>
+     </InstagramConnection>
      <div className="athlete-setup-section">
       <h3>Preview for brands</h3>
       <PublicProfile person={{id:user.id,role:'athlete',name,profile:publicAthleteProfile(profile,details),index:user.index,...publicAthleteDetails(details)}} compact/>
