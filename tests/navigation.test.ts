@@ -199,7 +199,11 @@ test('desktop and mobile interaction paths preserve orientation, mutations and p
    await input('.entry-form input[autocomplete="name"]','Signup flow athlete');await input('.entry-form input[type="email"]','signup-flow@example.com');await input('.entry-form input[type="password"]','ValidPassword123!');
    await act(async()=>{document.querySelector('.entry-form form')!.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await new Promise(r=>setTimeout(r,80));});await waitFor('.onboarding-page');
    async function submitSetup(){await act(async()=>{document.querySelector('.onboarding-page form')!.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await new Promise(r=>setTimeout(r,80));});}
+   assert.equal(document.querySelectorAll('.athlete-steps .athlete-step').length,3);
+   assert.equal(document.querySelector('.onboarding-page form'),null);
    await click(button('Your profile'));
+   assert.ok(document.querySelector('dialog[open] .athlete-profile-form'));
+   assert.equal(document.activeElement?.textContent,'Your profile');
    const nameInput='.onboarding-page input[required]:not([type=number]):not([aria-label])';
    assert.equal(document.querySelector<HTMLInputElement>(nameInput)!.value,'Signup flow athlete');
    await input(nameInput,'Signup flow athlete edited');
@@ -207,15 +211,23 @@ test('desktop and mobile interaction paths preserve orientation, mutations and p
    await select('.onboarding-page select[required]','Prefer not to say');
    await click(Array.from(document.querySelectorAll('label')).find(el=>el.textContent?.includes('Show my age range to brands'))!);
    await click(button('Trail running'));await input('[aria-label="Setup country"]','Spain');
+   await act(async()=>{document.querySelector('dialog')!.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));await new Promise(r=>setTimeout(r,80));});
+   assert.equal(document.querySelector('.onboarding-page form'),null);
+   assert.equal(document.activeElement,button('Your profile'));
+   assert.equal((await api('/auth/me')).user.athleteDetails.age,31);
+   await click(button('Your profile'));
    await submitSetup();await click(button('Save & exit'));await waitFor('.home-next-step');
    assert.match(document.querySelector('.banner-index')!.textContent!,/Pending evaluation/);assert.equal(document.querySelector('.banner-index svg'),null);
    await click(document.querySelector<HTMLAnchorElement>('.home-next-step a[href="/onboarding"]')!);await waitFor('.onboarding-page');
-   assert.match(document.querySelector('.onboarding-page h2')!.textContent!,/Partnership preferences/);
+   assert.equal(document.querySelector('.onboarding-page form'),null);
+   await click(button('Partnership preferences'));
+   assert.match(document.querySelector('dialog h2')!.textContent!,/Partnership preferences/);
    await click(button('Back'));
    assert.equal(document.querySelector<HTMLInputElement>('.onboarding-page input[type=number]')!.value,'31');
    await submitSetup();await click(button('Skip preferences'));await waitFor('.onboarding-page .field .button');
    await click(button('Connect Instagram'));await waitFor('[role="dialog"]');
    await click(button('Continue in VTX'));assert.equal(document.querySelector('[role="dialog"]'),null);
+   assert.ok(document.querySelector('dialog[open]'));
    await waitFor('.onboarding-page .field ul',300);
    assert.match(document.querySelector('.story-name')!.textContent!,/25–34/);
    assert.match(document.querySelector('.onboarding-page .field ul')!.textContent!,/Strength training/);

@@ -1,33 +1,101 @@
-.athlete-onboarding { --setup-radius: 14px; overflow-x: clip; }
-.athlete-steps { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(.55rem,2vw,1.3rem); margin-block: 1.25rem 1.65rem; }
-.athlete-step { min-width: 0; display: flex; flex-direction: column; padding: 0; border: 1px solid var(--line); border-radius: var(--setup-radius); overflow: hidden; background: var(--surface); color: var(--ink); text-align: left; cursor: pointer; }
-.athlete-step:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-.athlete-step:hover, .athlete-step[aria-current="step"] { border-color: var(--accent); }
-.athlete-step[aria-current="step"] { box-shadow: inset 0 0 0 1px var(--accent); }
-.athlete-step img { display: block; width: 100%; aspect-ratio: 1.24; object-fit: cover; }
+.onboarding-page.athlete-onboarding {
+ --setup-radius: 20px;
+ display: grid;
+ align-content: center;
+ min-block-size: calc(100svh - 92px);
+ max-width: 1500px !important;
+ padding-inline: clamp(20px,4vw,60px);
+}
+.athlete-onboarding .page-header { margin-block-end: clamp(16px,3vw,34px); }
+.athlete-onboarding .page-header h1 { font-size: clamp(1.7rem,3vw,2.7rem); }
+.athlete-steps {
+ display: grid;
+ grid-template-columns: repeat(3,minmax(0,1fr));
+ gap: clamp(14px,2.5vw,36px);
+}
+.athlete-step {
+ display: grid;
+ grid-template-rows: minmax(0,1fr) auto;
+ gap: clamp(12px,1.8vw,22px);
+ min-width: 0;
+ aspect-ratio: 3 / 4;
+ padding: clamp(12px,1.6vw,22px);
+ border: 0;
+ border-radius: var(--setup-radius);
+ background: var(--inverse);
+ color: var(--on-dark);
+ text-align: left;
+ cursor: pointer;
+ transition: background-color .18s ease, color .18s ease;
+}
+.athlete-step img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; border-radius: calc(var(--setup-radius) - 7px); }
+.athlete-step.identity img { object-position: center 45%; }
 .athlete-step.preferences img { object-position: center 40%; }
 .athlete-step.review img { object-position: center 56%; }
-.athlete-step-caption { display: flex; align-items: center; justify-content: space-between; gap: .55rem; width: 100%; padding: .8rem 1rem; font-size: clamp(.95rem,2vw,1.32rem); font-weight: 750; line-height: 1.15; }
-.athlete-step[aria-current="step"] .athlete-step-caption { background: var(--accent); color: var(--on-dark); }
-.athlete-step[aria-current="step"] .athlete-step-caption svg { color: inherit; }
-.athlete-step-caption svg { flex: 0 0 auto; color: var(--accent); }
-.athlete-onboarding[data-panel-open="true"] .athlete-step img { aspect-ratio: 4.2; }
-.athlete-step-panel { padding: clamp(1rem,3vw,2rem); background: var(--surface); border: 1px solid var(--line); border-radius: var(--setup-radius); transform-origin: top left; scroll-margin-block: 1rem; }
-.athlete-step-heading { margin-block-end: 1.4rem; }
+.athlete-step-caption {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: .5rem;
+ min-height: 2.2em;
+ font-family: Akrobat,sans-serif;
+ font-weight: 850;
+ font-size: clamp(1.3rem,2.8vw,2.6rem);
+ line-height: .96;
+}
+.athlete-step-caption svg { flex: 0 0 auto; }
+.athlete-step:focus-visible { background: var(--accent); outline: 3px solid var(--accent); outline-offset: 4px; }
+@media (hover: hover) and (pointer: fine) {
+ .athlete-step:hover { background: var(--accent); }
+}
+.athlete-step-dialog {
+ box-sizing: border-box;
+ width: min(840px,calc(100% - 48px));
+ max-width: none;
+ max-height: min(90dvh,980px);
+ margin: auto;
+ padding: 0;
+ border: 1px solid var(--line);
+ border-radius: var(--setup-radius);
+ overflow: hidden;
+ background: var(--surface);
+ color: var(--ink);
+ box-shadow: 0 22px 65px #0005;
+ transform-origin: top left;
+}
+.athlete-step-dialog[open] { display: flex; flex-direction: column; }
+.athlete-step-dialog::backdrop { background: #171412a8; }
+body:has(.athlete-step-dialog[open]) { overflow: hidden; }
+.athlete-step-heading {
+ display: flex;
+ align-items: flex-start;
+ justify-content: space-between;
+ gap: 1rem;
+ padding: clamp(16px,3vw,32px) clamp(18px,4vw,40px) 16px;
+ border-bottom: 1px solid var(--line);
+}
 .athlete-step-heading span { color: var(--muted); font-size: .85rem; }
 .athlete-step-heading h2 { font-size: clamp(1.6rem,4vw,2.4rem); margin: .25rem 0 0; }
-.athlete-setup-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(1rem,4vw,3rem); }
+.athlete-step-body { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 22px clamp(18px,4vw,40px) 32px; }
+.athlete-step-body .athlete-profile-form { max-width: 36rem; margin-inline: auto; }
 .athlete-setup-section { border-top: 1px solid var(--line); padding-block-start: 1.2rem; }
 .athlete-setup-error { font-weight: 650; }
 .athlete-visibility { display: flex; align-items: baseline; gap: .45rem; margin-block: .25rem .75rem; font-size: .88rem; }
 .athlete-visibility input { flex: 0 0 auto; accent-color: var(--accent); }
-@media (max-width: 700px) {
- .athlete-steps { grid-template-columns: 1fr; }
- .athlete-step { flex-direction: row; align-items: center; }
- .athlete-step img { width: 6rem; height: 4.5rem; aspect-ratio: auto; }
- .athlete-setup-grid { grid-template-columns: 1fr; }
- .athlete-onboarding[data-panel-open="true"] .athlete-steps { grid-template-columns: repeat(3,minmax(0,1fr)); }
- .athlete-onboarding[data-panel-open="true"] .athlete-step img,
- .athlete-onboarding[data-panel-open="true"] .athlete-step svg { display: none; }
- .athlete-onboarding[data-panel-open="true"] .athlete-step-caption { padding: .55rem; font-size: .8rem; }
+@media (max-width: 760px) {
+ .onboarding-page.athlete-onboarding { min-block-size: auto; }
+ .athlete-steps { grid-template-columns: minmax(0,420px); justify-content: center; }
+ .athlete-step-caption { font-size: clamp(1.4rem,6vw,2.4rem); }
+ .athlete-step-dialog {
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+ }
+ .athlete-step-body { flex: 1; padding-block-end: max(28px,env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+ .athlete-step { transition: none; }
 }

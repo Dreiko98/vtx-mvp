@@ -1,6 +1,6 @@
 import {useLayoutEffect,useRef,useState} from 'react';
-import {Link,useNavigate} from 'react-router-dom';
-import {ArrowUpRight} from 'lucide-react';
+import {Link,useNavigate,useSearchParams} from 'react-router-dom';
+import {ArrowRight,X} from 'lucide-react';
 import {api} from './api';
 import {useWorkspace} from './App';
 import {athleteIdentityError,emptyAthleteDetails,publicAthleteDetails,publicAthleteProfile} from './athlete-setup';
@@ -18,32 +18,76 @@ const sections=[
 ];
 const easing='cubic-bezier(.2,.7,.25,1)';
 const reduceMotion=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function cardTransform(panel:DOMRect,card:DOMRect){
+ if(!panel.width||!panel.height||!card.width||!card.height)return 'scale(.96)';
+ return `translate(${card.left-panel.left}px,${card.top-panel.top}px) scale(${card.width/panel.width},${card.height/panel.height})`;
+}
 
 export function AthleteOnboarding(){
  const {user,reloadUser,refresh}=useWorkspace(),navigate=useNavigate();
- const [step,setStep]=useState(user.athleteStep??1),[name,setName]=useState(user.name);
+ const [params]=useSearchParams();
+ const returningFromInstagram=params.get('instagram')==='1';
+ const [step,setStep]=useState(returningFromInstagram?3:user.athleteStep??1),[name,setName]=useState(user.name);
  const [profile,setProfile]=useState<Profile>({...emptyProfile(),...user.profile});
  const [details,setDetails]=useState(user.athleteDetails??emptyAthleteDetails);
- const [open,setOpen]=useState(step>1||profile.sports.length>0||details.age!==null);
+ const [open,setOpen]=useState(returningFromInstagram);
  const [finished,setFinished]=useState(false),[error,setError]=useState(''),[uploading,setUploading]=useState(false),[busy,setBusy]=useState(false);
- const heading=useRef<HTMLHeadingElement>(null),panel=useRef<HTMLElement>(null),locked=useRef(false);
+ const heading=useRef<HTMLHeadingElement>(null),dialogRef=useRef<HTMLDialogElement>(null),body=useRef<HTMLDivElement>(null);
+ const cards=useRef<Array<HTMLButtonElement|null>>([]),restoreCard=useRef<number|null>(null),locked=useRef(false);
  const entrance=useRef<{direction:number;origin?:DOMRect}|null>(null);
  const set=<K extends keyof Profile>(key:K,value:Profile[K])=>setProfile(current=>({...current,[key]:value}));
  useLayoutEffect(()=>{
-  const transition=entrance.current,element=panel.current;
-  if(!transition||!element||!open)return;
-  entrance.current=null;
+  const dialog=dialogRef.current;
+  if(!dialog||!open){
+   if(restoreCard.current!==null){
+    cards.current[restoreCard.current-1]?.focus({preventScroll:true});
+    restoreCard.current=null;
+   }
+   return;
+  }
+  if(!dialog.open){
+   if(dialog.showModal)dialog.showModal();
+   else dialog.open=true;
+  }
+  if(body.current)body.current.scrollTop=0;
   heading.current?.focus({preventScroll:true});
-  if(!transition.origin&&element.getBoundingClientRect().top<0)element.scrollIntoView?.({block:'start'});
-  if(reduceMotion()||!element.animate)return;
-  const destination=element.getBoundingClientRect();
+  const transition=entrance.current;
+  entrance.current=null;
+  if(!transition||reduceMotion())return;
   const origin=transition.origin;
-  const from=origin&&destination.width&&destination.height
-   ?'translate('+ (origin.left-destination.left)+'px,'+(origin.top-destination.top)+'px) scale('+origin.width/destination.width+','+origin.height/destination.height+')'
-   :transition.direction<0?'scale(1.035)':'scale(.965)';
-  const animation=element.animate([{transform:from,opacity:origin?0.45:0.72},{transform:'none',opacity:1}],{duration:origin?360:260,easing});
+  const element=origin?dialog:body.current;
+  if(!element?.animate)return;
+  const from=origin?cardTransform(dialog.getBoundingClientRect(),origin):transition.direction<0?'scale(1.02)':'scale(.98)';
+  const animation=element.animate([{transform:from,opacity:origin?0.45:0.75},{transform:'none',opacity:1}],{duration:origin?340:200,easing});
   return ()=>animation.cancel();
  },[open,step]);
+
+ function openSection(next:number){
+  entrance.current={direction:1,origin:cards.current[next-1]?.getBoundingClientRect()};
+  setError('');setStep(next);setOpen(true);
+ }
+
+ async function closeSection(){
+  if(locked.current||uploading)return;
+  locked.current=true;setBusy(true);setError('');
+  try{
+   await save(step);
+   const dialog=dialogRef.current,card=cards.current[step-1];
+   card?.scrollIntoView?.({block:'nearest'});
+   if(dialog?.animate&&card&&!reduceMotion()){
+    const {transform,opacity}=window.getComputedStyle(dialog);
+    dialog.getAnimations().forEach(animation=>animation.cancel());
+    const animation=dialog.animate([
+     {transform,opacity},
+     {transform:cardTransform(dialog.getBoundingClientRect(),card.getBoundingClientRect()),opacity:0.4}
+    ],{duration:230,easing,fill:'forwards'});
+    await animation.finished;
+   }
+   restoreCard.current=step;
+   setOpen(false);
+  }catch(e){setError((e as Error).message);}
+  finally{locked.current=false;setBusy(false);}
+ }
 
  async function save(next:number,complete=false){
   if(uploading)throw new Error('Wait for your photo to finish uploading.');
@@ -51,7 +95,7 @@ export function AthleteOnboarding(){
   await reloadUser();
   if(complete)await refresh();
  }
- async function move(next:number,options:{exit?:boolean;origin?:DOMRect;complete?:boolean;validate?:boolean}={}){
+ async function move(next:number,options:{exit?:boolean;complete?:boolean;validate?:boolean}={}){
   if(locked.current)return;
   locked.current=true;setBusy(true);setError('');
   try{
@@ -70,15 +114,8 @@ export function AthleteOnboarding(){
    await save(next,options.complete);
    if(options.complete){setFinished(true);return;}
    if(options.exit){navigate('/home');return;}
-   if(open&&next===step)return;
-   const direction=next<step?-1:1;
-   if(open&&panel.current?.animate&&!reduceMotion()){
-    const animation=panel.current.animate([{transform:'none',opacity:1},{transform:direction>0?'scale(.965)':'scale(1.035)',opacity:0.5}],{duration:150,easing,fill:'forwards'});
-    try{await animation.finished;}catch{return;}
-    animation.cancel();
-   }
-   entrance.current={direction,origin:options.origin};
-   setStep(next);setOpen(true);
+   entrance.current={direction:next<step?-1:1};
+   setStep(next);
   }catch(e){setError((e as Error).message);}
   finally{locked.current=false;setBusy(false);}
  }
@@ -88,17 +125,23 @@ export function AthleteOnboarding(){
  </div>;
  const options=Array.from(new Set([...offerTypes,'Product testing',...normalizePreferences(profile.lookingFor)]));
  const section=sections[step-1];
- return <div className="page onboarding-page athlete-onboarding" data-panel-open={open}>
+ return <div className="page onboarding-page athlete-onboarding">
   <Header title="Build your athlete profile"/>
-  <nav className="athlete-steps" aria-label="Profile setup steps">{sections.map((item,i)=><button type="button" className={'athlete-step '+item.className} key={item.title}
-   aria-current={open&&step===i+1?'step':undefined} aria-controls={open&&step===i+1?'athlete-step-panel':undefined} disabled={uploading||busy}
-   onClick={e=>void move(i+1,{origin:open?undefined:e.currentTarget.getBoundingClientRect()})}>
-   <img src={item.image} alt=""/><span className="athlete-step-caption"><span>{item.title}</span><ArrowUpRight size={20} aria-hidden="true"/></span>
+  <nav className="athlete-steps" aria-label="Profile setup steps">{sections.map((item,i)=><button ref={element=>{cards.current[i]=element;}} type="button" className={'athlete-step '+item.className} key={item.title}
+   aria-haspopup="dialog" aria-current={step===i+1?'step':undefined} onClick={()=>openSection(i+1)}>
+   <img src={item.image} alt=""/><span className="athlete-step-caption"><span>{item.title}</span><ArrowRight size={22} aria-hidden="true"/></span>
   </button>)}</nav>
-  {error&&<p className="athlete-setup-error" role="alert">{error}</p>}
-  {open&&<section ref={panel} id="athlete-step-panel" className="athlete-step-panel" key={step} aria-labelledby="athlete-step-heading">
-   <div className="athlete-step-heading"><span>Step {step} of {sections.length}</span><h2 id="athlete-step-heading" ref={heading} tabIndex={-1}>{section.title}</h2></div>
-   <ActionForm label={step===3?'Publish profile':'Save & continue'}
+  {open&&<dialog ref={dialogRef} className="athlete-step-dialog" aria-labelledby="athlete-step-heading" aria-modal="true"
+   onCancel={e=>{e.preventDefault();void closeSection();}}
+   onKeyDown={e=>{if(e.key==='Escape'&&!e.defaultPrevented){e.preventDefault();void closeSection();}}}
+   onClick={e=>{if(e.target===e.currentTarget)void closeSection();}}>
+   <div className="athlete-step-heading">
+    <div><span>Step {step} of {sections.length}</span><h2 id="athlete-step-heading" ref={heading} tabIndex={-1}>{section.title}</h2></div>
+    <button className="icon-button" type="button" aria-label="Close setup dialog" onClick={()=>void closeSection()} disabled={uploading||busy}><X size={24}/></button>
+   </div>
+   <div ref={body} className="athlete-step-body">
+   {error&&<p className="athlete-setup-error" role="alert">{error}</p>}
+   <ActionForm key={step} disabled={busy||uploading} className={step===1?'athlete-profile-form':''} label={step===3?'Publish profile':'Save & continue'}
     onSubmit={()=>move(step===3?3:step+1,{complete:step===3,validate:step===1})}
     secondary={<>
      {step>1&&<button type="button" className="button" disabled={uploading||busy} onClick={()=>void move(step-1)}>Back</button>}
@@ -106,26 +149,20 @@ export function AthleteOnboarding(){
      <button type="button" className="button" disabled={uploading||busy} onClick={()=>void move(step,{exit:true})}>Save & exit</button>
     </>}>
     {step===1&&<>
-     <div className="athlete-setup-grid">
-      <div>
        <Field label="Full name" hint="Visible to brands when you publish."><input required maxLength={300} value={name} onChange={e=>setName(e.target.value)}/></Field>
        <AthletePhoto name={name} value={profile.photoUrl} onChange={value=>set('photoUrl',value)} onUploading={setUploading}/>
        <AthleteVisibility label="Show my photo to brands" checked={details.sharePhoto} onChange={sharePhoto=>setDetails({...details,sharePhoto})}/>
        <Field label="Bio (optional)" hint="Up to 300 characters."><textarea rows={4} maxLength={300} value={profile.bio} onChange={e=>set('bio',e.target.value)}/></Field>
        <AthleteVisibility label="Show my bio to brands" checked={details.shareBio} onChange={shareBio=>setDetails({...details,shareBio})}/>
-      </div>
-      <AthleteIdentity details={details} set={setDetails} required/>
-     </div>
+     <AthleteIdentity details={details} set={setDetails} required/>
      <div className="athlete-setup-section">
       <h3>Sports & location</h3>
       <div className="field" role="group" aria-label="Your sports"><span>Your sports</span><Chips options={sports} selected={profile.sports} onChange={v=>set('sports',v)}/></div>
-      <div className="form-grid">
-       <Field label="Country / region" hint="Your sports and region appear in brand discovery."><input required aria-label="Setup country" maxLength={300} value={profile.region} onChange={e=>set('region',e.target.value)}/></Field>
-       <div><Field label="City (optional)"><input maxLength={300} value={profile.location} onChange={e=>set('location',e.target.value)}/></Field>
-        <AthleteVisibility label="Show my city to brands" checked={details.shareCity} onChange={shareCity=>setDetails({...details,shareCity})}/></div>
-       <div><Field label="Level (optional)"><select value={profile.level} onChange={e=>set('level',e.target.value)}><option value="">Choose level</option>{['Amateur','Semi-pro','Pro'].map(value=><option key={value}>{value}</option>)}</select></Field>
-        <AthleteVisibility label="Show my level to brands" checked={details.shareLevel} onChange={shareLevel=>setDetails({...details,shareLevel})}/></div>
-      </div>
+      <Field label="Level (optional)"><select value={profile.level} onChange={e=>set('level',e.target.value)}><option value="">Choose level</option>{['Amateur','Semi-pro','Pro'].map(value=><option key={value}>{value}</option>)}</select></Field>
+      <AthleteVisibility label="Show my level to brands" checked={details.shareLevel} onChange={shareLevel=>setDetails({...details,shareLevel})}/>
+      <Field label="Country / region" hint="Your sports and region appear in brand discovery."><input required aria-label="Setup country" maxLength={300} value={profile.region} onChange={e=>set('region',e.target.value)}/></Field>
+      <Field label="City (optional)"><input maxLength={300} value={profile.location} onChange={e=>set('location',e.target.value)}/></Field>
+      <AthleteVisibility label="Show my city to brands" checked={details.shareCity} onChange={shareCity=>setDetails({...details,shareCity})}/>
      </div>
     </>}
     {step===2&&<>
@@ -143,6 +180,7 @@ export function AthleteOnboarding(){
      </div>
     </>}
    </ActionForm>
-  </section>}
+   </div>
+  </dialog>}
  </div>;
 }
