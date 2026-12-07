@@ -139,3 +139,77 @@
 
 .deal-view-links { display: flex; flex-wrap: wrap; gap: 8px; }
 .home-greeting .home-welcome { margin-bottom: 4px; font-weight: 700; }
+
+.product-shell[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #f2f4f7;
+  --muted: #a6afbd;
+  --cream: #0d0f12;
+  --surface: #15181d;
+  --line: #383f48;
+  --red: #ff7a6e;
+  --night-card: #1b1f25;
+  --night-hover: #282e37;
+  --deal-red-tint: #3a2124;
+  --deal-wine: #7a1620;
+  --deal-rose: #ff9aaf;
+  --deal-rose-tint: #3d2b34;
+  --deal-teal: #5ae0cc;
+  --deal-teal-tint: #1b393b;
+}
+[data-theme="dark"] :is(
+  .master-detail, .detail-pane, .opportunity-card, .master-item.is-selected,
+  .application-summary-card, .collaboration-list-item, .brand-discovery-card,
+  .modal, .card, .fold, .chat, .result-partner-block, .rail-account-options,
+  .story-section, .story-preferences, .story-contact, .own-partnership-card,
+  .profile-deal-history, .athlete-tabs, .index-card, .kanban-card,
+  .product-shell .profile-page > .simple-profile, .profile-page > .simple-profile,
+  .dashboard-page .working-main > .work-section:first-child,
+  .split-toolbar .search-input, .inline-select select, .filter-drawer > summary, .filter-options,
+  input:not([type="checkbox"]), select, textarea
+) {
+  background-color: var(--night-card);
+  color: var(--ink);
+  border-color: var(--line);
+}
+[data-theme="dark"] :is(
+  .master-pane, .task-block, .public-offer, .offer-primary-action,
+  .overview-ledger, .working-aside, .date-tile, .message-list, .chat > header,
+  .chat-context, .chat-compose, .chat-footnote, .chat-context .button,
+  .message p, .results-filters, .report-totals, .result-source,
+  .kanban-column, table, table th, .race-highlight, .social-highlight,
+  .story-icon, .story-aside .index-dimensions > div, .resume-profile,
+  .story-tags > span, .story-support-types > span, .tags > span, .monogram,
+  .profile-application, .application-status-bar, .profile-action-panel
+) {
+  background-color: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+[data-theme="dark"] .story-training { background: var(--night-card) !important; color: var(--ink); }
+[data-theme="dark"] :is(.story-section p,.story-aside small,.master-summary,.master-item small,
+  .detail-section p,.work-item p,.offer-card p,.application-summary-card p,
+  .profile-deal-history p,.rail-account-options small,.home-greeting p,.caption,.eyebrow,.muted) {
+  color: var(--muted);
+}
+[data-theme="dark"] :is(.button:not(.primary),.detail-back,.metric-help-button,.offer-fit-label > strong) {
+  color: var(--ink);
+  background: var(--night-card);
+  border-color: var(--line);
+}
+[data-theme="dark"] .detail-back { background: var(--night-card) !important; }
+[data-theme="dark"] :is(.master-item:hover,.button:not(.primary):hover,.button.selected,.conversation-row.active,.icon-button:hover) {
+  background: var(--night-hover);
+}
+[data-theme="dark"] .message.mine p { background: var(--deal-red-tint); }
+[data-theme="dark"] .next-delivery .button { background: #fff; color: #0a0a0a; }
+[data-theme="dark"] .athlete-tabs b { background: #c0221a; }
+.product-shell .badge.deliverable-status.pending,
+.product-shell .badge.deliverable-status.changes_requested { background: var(--deal-red-tint); color: var(--red); }
+.product-shell .badge.deliverable-status.approved { background: var(--deal-teal-tint); color: var(--deal-teal); }
+.product-shell .badge.deliverable-status.submitted { background: var(--deal-rose-tint); color: var(--deal-rose); }
+.product-shell .badge.deliverable-status.overdue { background: var(--deal-wine); color: #fff; }
+[data-theme="dark"] .badge:is(.active,.accepted,.published,.completed) { color: var(--deal-teal); background: var(--deal-teal-tint); }
+[data-theme="dark"] .badge:is(.proposed,.shortlisted,.negotiating,.reviewing,.submitted):not(.deliverable-status) { color: var(--deal-rose); background: var(--deal-rose-tint); }
+[data-theme="dark"] :is(.rail-account-options,.mobile-appearance) [aria-pressed="true"],
+[data-theme="dark"] .mobile-appearance[aria-pressed="true"] { color: var(--red); }
