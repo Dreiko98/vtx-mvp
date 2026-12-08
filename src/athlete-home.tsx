@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
-import {ArrowUpRight,ArrowRight,Check,ClipboardList,Compass,Handshake,MessageCircle,Send,UserRound} from 'lucide-react';
+import {Check,ClipboardList,Compass,Handshake,MessageCircle,Send,UserRound} from 'lucide-react';
 import {useWorkspace} from './App';
 import {compareOfferFit,hasOfferFitData,isActiveOffer} from './domain';
 import {canSubmitDeliverable,type DeliveryTask} from './delivery';
@@ -26,7 +26,7 @@ export function AthleteHome(){
  const date=new Intl.DateTimeFormat('en-GB',{dateStyle:'full'}).format(new Date());
  return <div className="page athlete-home">
   <section className="home-greeting">
-   <div><time className="home-date">{date}</time><h1>Today</h1><p className="home-welcome">Hi, {user.name.split(' ')[0]}</p></div>
+   <div><time className="home-date">{date}</time><p className="home-title">Today</p><h1 className="home-welcome">Hi, {user.name.split(' ')[0]}</h1></div>
    <IndexGauge userId={user.id} evaluation={user.index}/>
   </section>
 
@@ -37,45 +37,45 @@ export function AthleteHome(){
      <h2>{needsProfile?'Make it yours.':next?next.title:'Find your next partner.'}</h2>
      {needsProfile?<p>Add your sports and location to see which opportunities fit you.</p>:next?<p>{next.partner} <span aria-hidden="true">·</span> {day(next.due)}</p>:null}
      <div className="glance-focus-actions">{needsProfile?<>
-      <Link className="button primary" to={user.onboarding?.complete===false?'/onboarding':'/profile'}><UserRound size={17} aria-hidden="true"/>Complete your profile<ArrowRight size={17} aria-hidden="true"/></Link>
+      <Link className="button primary" to={user.onboarding?.complete===false?'/onboarding':'/profile'}><UserRound size={17} aria-hidden="true"/>Complete your profile</Link>
       <Link className="home-explore-link" to="/offers?sort=fit">Explore opportunities</Link>
-     </>:next?<button className="button primary" onClick={()=>setSubmission(next)}><Send size={17} aria-hidden="true"/>Submit deliverable<ArrowRight size={17} aria-hidden="true"/></button>
-      :<Link className="button primary home-explore-link" to="/offers?sort=fit"><Compass size={17} aria-hidden="true"/>Explore opportunities<ArrowRight size={17} aria-hidden="true"/></Link>}
+     </>:next?<button className="button primary" onClick={()=>setSubmission(next)}><Send size={17} aria-hidden="true"/>Submit deliverable</button>
+      :<Link className="button primary home-explore-link" to="/offers?sort=fit"><Compass size={17} aria-hidden="true"/>Explore opportunities</Link>}
      </div>
     </div>
    </section>
   </div>
 
   <nav className="glance-stats" aria-label="Workspace summary">
-   <Link to="/sponsorships?status=active"><Handshake aria-hidden="true" size={21}/><strong>{active.length}</strong><span>Active partnerships</span><ArrowUpRight size={16} aria-hidden="true"/></Link>
-   <Link to="/applications"><ClipboardList aria-hidden="true" size={21}/><strong>{applications.length}</strong><span>Applications</span><ArrowUpRight size={16} aria-hidden="true"/></Link>
-   <Link to="/messages" className={unread?'has-unread':''}><MessageCircle aria-hidden="true" size={21}/><strong>{unread}</strong><span>Unread messages</span><ArrowUpRight size={16} aria-hidden="true"/></Link>
+   <Link to="/sponsorships?status=active"><Handshake aria-hidden="true" size={21}/><strong>{active.length}</strong><span>Active partnerships</span></Link>
+   <Link to="/applications"><ClipboardList aria-hidden="true" size={21}/><strong>{applications.length}</strong><span>Applications</span></Link>
+   <Link to="/messages" className={unread?'has-unread':''}><MessageCircle aria-hidden="true" size={21}/><strong>{unread}</strong><span>Unread messages</span></Link>
   </nav>
 
   <div className="glance-bottom">
    <section className="glance-panel" aria-labelledby="glance-deliverables">
-    <header><h2 id="glance-deliverables">Deliverables <span className="glance-count">{actionable.length}</span></h2><Link to="/sponsorships">View all <ArrowUpRight size={16} aria-hidden="true"/></Link></header>
+    <header><h2 id="glance-deliverables">Deliverables <span className="glance-count">{actionable.length}</span></h2><Link to="/sponsorships">View all </Link></header>
     <div className="glance-task-list">{actionable.slice(0,3).map(task=><Link className="glance-task" key={task.id} to={deliverablePath(task.sid,task.id)}>
      <span className="glance-task-date"><b>{new Date(task.due+'T12:00:00').getDate()}</b><small>{new Date(task.due+'T12:00:00').toLocaleDateString('en-GB',{month:'short'})}</small></span>
-     <div><strong>{task.title}</strong><small>{task.partner}</small><DeliverableBadge status={task.status} due={task.due}/></div><ArrowUpRight size={18} aria-hidden="true"/>
+     <div><strong>{task.title}</strong><small>{task.partner}</small><DeliverableBadge status={task.status} due={task.due}/></div>
     </Link>)}</div>
     {!actionable.length&&<div className="glance-clear"><Check size={25} aria-hidden="true"/><strong>All caught up</strong></div>}
-    {waiting.length>0&&<Link className="glance-waiting" to="/sponsorships"><span className="glance-dot"/><strong>{waiting.length}</strong> Awaiting review <ArrowUpRight size={16} aria-hidden="true"/></Link>}
+    {waiting.length>0&&<Link className="glance-waiting" to="/sponsorships"><span className="glance-dot"/><strong>{waiting.length}</strong> Awaiting review </Link>}
    </section>
 
-   <section className="glance-panel" aria-labelledby="glance-partnerships"><header><h2 id="glance-partnerships">Partnerships</h2><Link to="/sponsorships">View all <ArrowUpRight size={16} aria-hidden="true"/></Link></header>
+   <section className="glance-panel" aria-labelledby="glance-partnerships"><header><h2 id="glance-partnerships">Partnerships</h2><Link to="/sponsorships">View all </Link></header>
     <div className="glance-partners">{active.slice(0,2).map(deal=>{
      const total=deal.deliverables.length,approved=deal.deliverables.filter((task:DeliveryTask)=>task.status==='approved').length;
      return <Link key={deal.id} to={collaborationPath(deal.id)} className="glance-partner"><Monogram name={deal.brand_name}/><div><strong>{deal.brand_name}</strong><small>{deal.offer_title}</small>
-      <progress value={approved} max={total||1} aria-label={`${deal.brand_name}, ${deal.offer_title}: ${approved} of ${total} deliverables approved`}/><span>{approved}/{total} approved</span></div><ArrowUpRight size={18} aria-hidden="true"/></Link>;
+      <progress value={approved} max={total||1} aria-label={`${deal.brand_name}, ${deal.offer_title}: ${approved} of ${total} deliverables approved`}/><span>{approved}/{total} approved</span></div></Link>;
     })}</div>
-    {!active.length&&<Link className="glance-empty" to="/offers?sort=fit"><Handshake size={26} aria-hidden="true"/><strong>Your first partnership starts here</strong><span>Explore opportunities <ArrowRight size={16} aria-hidden="true"/></span></Link>}
+    {!active.length&&<Link className="glance-empty" to="/offers?sort=fit"><Handshake size={26} aria-hidden="true"/><strong>Your first partnership starts here</strong><span>Explore opportunities </span></Link>}
    </section>
   </div>
 
-  <section className="glance-opportunities" aria-labelledby="glance-opportunities"><header><h2 id="glance-opportunities">For you</h2><Link className="home-explore-link" to="/offers?sort=fit">Explore opportunities <ArrowUpRight size={16} aria-hidden="true"/></Link></header>
-   <div>{recommendations.map(offer=><Link className="glance-offer" key={offer.id} to={'/offers?sort=fit&offer='+encodeURIComponent(offer.id)}><Monogram name={offer.brandName}/><div><small>{offer.brandName}</small><h3>{offer.title}</h3><span>{offer.sport} · {day(offer.deadline)}</span><OfferFitBadge match={offer.match}/></div><ArrowUpRight size={20} aria-hidden="true"/></Link>)}</div>
-   {!recommendations.length&&<Link className="glance-no-offers" to="/offers?sort=fit">View opportunities <ArrowRight size={17} aria-hidden="true"/></Link>}
+  <section className="glance-opportunities" aria-labelledby="glance-opportunities"><header><h2 id="glance-opportunities">For you</h2><Link className="home-explore-link" to="/offers?sort=fit">Explore opportunities </Link></header>
+   <div>{recommendations.map(offer=><Link className="glance-offer" key={offer.id} to={'/offers?sort=fit&offer='+encodeURIComponent(offer.id)}><Monogram name={offer.brandName}/><div><small>{offer.brandName}</small><h3>{offer.title}</h3><span>{offer.sport} · {day(offer.deadline)}</span><OfferFitBadge match={offer.match}/></div></Link>)}</div>
+   {!recommendations.length&&<Link className="glance-no-offers" to="/offers?sort=fit">View opportunities </Link>}
   </section>
   {submission&&<SubmitDelivery task={submission} onClose={()=>setSubmission(null)}/>}
  </div>;
