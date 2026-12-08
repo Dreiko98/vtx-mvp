@@ -1,4 +1,4 @@
-import {useState,type ReactNode,type FormEvent} from 'react';
+import {useLayoutEffect,useRef,useState,type ReactNode,type FormEvent} from 'react';
 import {X,Check,ChevronDown,LoaderCircle} from 'lucide-react';
 import {statusLabels,deliverableLabels,offerFitLabel,type Match} from './domain';
 export const money=(n:number)=>new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(n);
@@ -15,7 +15,26 @@ export function Card({title,children,action,className=''}:{title?:ReactNode;chil
 export function Empty({title,children}:{title:string;children?:ReactNode}){return <div className="empty"><span className="empty-mark">×</span><h3>{title}</h3>{children&&<p>{children}</p>}</div>;}
 export function Loading(){return <div className="loading" role="status"><LoaderCircle className="spin"/> Loading your workspace…</div>;}
 export function ErrorBox({error}:{error:string}){return error?<p className="error" role="alert">{error}</p>:null;}
-export function Modal({title,children,onClose,wide=false}:{title:string;children:ReactNode;onClose:()=>void;wide?:boolean}){return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}><section className={'modal '+(wide?'wide':'')} role="dialog" aria-modal="true" aria-label={title}><div className="modal-title"><h2>{title}</h2><button className="icon-button" aria-label="Close dialog" onClick={onClose}><X/></button></div>{children}</section></div>;}
+export function Modal({title,children,onClose,wide=false}:{title:string;children:ReactNode;onClose:()=>void;wide?:boolean}){
+ const dialog=useRef<HTMLElement>(null);
+ useLayoutEffect(()=>{
+  const previous=document.activeElement;
+  dialog.current?.focus();
+  return ()=>{if(previous instanceof HTMLElement&&previous.isConnected)previous.focus();};
+ },[]);
+ return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}>
+  <section ref={dialog} className={'modal '+(wide?'wide':'')} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} onKeyDown={e=>{
+   if(e.key==='Escape'){e.preventDefault();onClose();}
+   if(e.key!=='Tab')return;
+   const items=Array.from(e.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],input:not(:disabled):not([type=hidden]),select:not(:disabled),textarea:not(:disabled),summary,[tabindex="0"]')).filter(node=>node.getClientRects().length);
+   const target=e.target;
+   if(e.shiftKey&&(target===items[0]||target===e.currentTarget)){e.preventDefault();items.at(-1)?.focus();}
+   else if(!e.shiftKey&&target===items.at(-1)){e.preventDefault();items[0]?.focus();}
+  }}>
+   <div className="modal-title"><h2>{title}</h2><button className="icon-button" aria-label="Close dialog" onClick={onClose}><X/></button></div>{children}
+  </section>
+ </div>;
+}
 export function Field({label,children,hint}:{label:string;children:ReactNode;hint?:string}){return <label className="field"><span>{label}</span>{children}{hint&&<small>{hint}</small>}</label>;}
 export function Chips({options,selected,onChange}:{options:string[];selected:string[];onChange:(s:string[])=>void}){return <div className="chips">{options.map(v=><button type="button" aria-pressed={selected.includes(v)} key={v} className={'chip '+(selected.includes(v)?'selected':'')} onClick={()=>onChange(selected.includes(v)?selected.filter(s=>s!==v):[...selected,v])}>{selected.includes(v)&&<Check size={14}/>} {v}</button>)}</div>;}
 export function ActionForm({onSubmit,children,label='Save changes',className='',secondary}:{onSubmit:()=>Promise<unknown>;children:ReactNode;label?:string;className?:string;secondary?:ReactNode}){
@@ -26,6 +45,11 @@ export function ActionForm({onSubmit,children,label='Save changes',className='',
 export function Fold({title,children,open=false}:{title:ReactNode;children:ReactNode;open?:boolean}){return <details className="fold" open={open||undefined}><summary>{title}<ChevronDown size={18}/></summary><div className="fold-content">{children}</div></details>;}
 export function FilterBar({search,children,count=0,onReset}:{search:ReactNode;children:ReactNode;count?:number;onReset:()=>void}){return <div className="simple-toolbar">{search}<details className="filter-drawer"><summary>Filters{count>0&&<span className="filter-count">{count}</span>}<ChevronDown size={16}/></summary><div className="filter-options">{children}{count>0&&<button className="text-link" onClick={onReset}>Clear filters</button>}</div></details></div>;}
 
-export function DeliverableBadge({status}:{status:string}){return <span className={'badge '+status}>{deliverableLabels[status]||status}</span>;}
+export function DeliverableBadge({status,due}:{status:string;due?:string}){
+ const today=new Date();
+ const localDate=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`;
+ const overdue=!!due&&due<localDate&&(status==="pending"||status==="changes_requested");
+ return <span className={"badge deliverable-status "+(overdue?"overdue":status)}>{overdue?"Overdue":deliverableLabels[status]||status}</span>;
+}
 
 export function OfferFitBadge({match}:{match?:Match}){return <span className={'offer-fit-label '+(!match?'unavailable':match.score>=80?'strong':match.score>=60?'moderate':'limited')}><span>Offer Fit</span><strong>{offerFitLabel(match)}</strong></span>;}

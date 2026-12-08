@@ -1,6 +1,6 @@
 /* Reference-led entry: two photographic role choices, then a split login.
    The light treatment covers the photograph; there are no edge masks or frames. */
-.role-gate,.reference-login{background:#f7f5ef;color:#222;min-height:100svh}
+.role-gate,.reference-login{background:var(--surface);color:var(--ink);min-height:100svh}
 .role-gate{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));isolation:isolate}
 .gate-header{position:absolute;z-index:5;top:25px;left:40px;right:40px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
 .gate-header>a{pointer-events:auto;display:inline-flex}
@@ -21,7 +21,7 @@
 .gate-title-row h2{font-size:clamp(4.5rem,7.3vw,9rem);font-weight:900;text-transform:uppercase;line-height:.9;letter-spacing:-.035em;margin:0 0 18px}
 .gate-enter{width:56px;height:56px;border:1px solid #b9b9ae;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:600;flex-shrink:0;transition:background 220ms ease,color 220ms ease,border-color 220ms ease}
 .gate-panel-content>p{font-size:1.05rem;line-height:1.6;max-width:370px;color:#74746c;margin:0}
-.gate-panel:hover .gate-enter,.gate-panel:focus-visible .gate-enter{background:#da291c;border-color:#da291c;color:#fff}
+.gate-panel:hover .gate-enter,.gate-panel:focus-visible .gate-enter{background:var(--accent-hover);border-color:var(--accent);color:var(--on-dark)}
 .gate-panel:hover .entry-photos>img.is-visible{transform:scale(1.015)}
 .gate-prompt{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:4;background:#f7f5efeb;border:1px solid #deddd3;border-radius:30px;padding:11px 19px;font-size:.78rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;white-space:nowrap}
 .reference-login{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
@@ -34,27 +34,27 @@
 .entry-main{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:100svh;padding:115px 48px 80px}
 .entry-header{position:absolute;top:28px;left:54px;right:54px;display:flex;align-items:center;justify-content:space-between;gap:20px}
 .entry-header>a{display:inline-flex}
-.entry-back{padding:8px 0 8px 12px;color:#73756a;font-size:.86rem;border:0;background:none}
-.entry-back:hover{color:#222;text-decoration:underline}
+.entry-back{padding:8px 0 8px 12px;color:var(--muted);font-size:.86rem;border:0;background:none}
+.entry-back:hover{color:var(--ink);text-decoration:underline}
 .entry-form{width:100%;max-width:384px;animation:entry-appear 350ms ease both}
 .entry-form>h1{font-size:2.7rem;font-weight:900;line-height:1;text-transform:uppercase;letter-spacing:-.02em;margin:0 0 12px;outline:0}
-.entry-form-description{font-size:.94rem;line-height:1.5;color:#7b7c72;margin:0}
+.entry-form-description{font-size:.94rem;line-height:1.5;color:var(--muted);margin:0}
 .entry-form .form{margin-top:34px}
 .entry-form .field{font-size:.9rem;margin-bottom:23px}
 .entry-form .field>span,.entry-form .field>label{font-weight:400}
-.entry-form input,.entry-form select{background:#eeede6;border:1px solid #d9d7cd;border-radius:6px;min-height:44px;font-size:.9rem;padding:11px 12px;box-shadow:0 1px 2px #242a1d08}
+.entry-form input,.entry-form select{background:var(--surface);border:1px solid var(--line);border-radius:6px;min-height:44px;font-size:.9rem;padding:11px 12px;box-shadow:0 1px 2px #242a1d08}
 .entry-form .form-actions{margin-top:22px}
-.entry-form .form-actions>.button{width:100%;min-height:47px;background:#da291c;border-color:#da291c;color:white;font-size:.94rem;font-weight:700;text-transform:uppercase;letter-spacing:.015em;border-radius:6px}
-.entry-form .form-actions>.button:hover{background:#bc2519}
-.entry-role-switch{position:relative;isolation:isolate;overflow:hidden;background:#eeede6;border:1px solid #e0ded4;border-radius:8px;padding:4px;margin:0 0 34px;display:flex;gap:4px}
-.entry-role-switch:before{content:'';position:absolute;left:4px;top:4px;bottom:4px;width:calc(50% - 6px);background:#f9f8f3;border-radius:5px;transform:translateX(0);transition:transform 300ms cubic-bezier(.22,.68,.3,1)}
+.entry-form .form-actions>.button{width:100%;min-height:47px;background:var(--accent);border-color:var(--accent);color:white;font-size:.94rem;font-weight:700;text-transform:uppercase;letter-spacing:.015em;border-radius:6px}
+.entry-form .form-actions>.button:hover{background:var(--accent-hover)}
+.entry-role-switch{position:relative;isolation:isolate;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:4px;margin:0 0 34px;display:flex;gap:4px}
+.entry-role-switch:before{content:'';position:absolute;left:4px;top:4px;bottom:4px;width:calc(50% - 6px);background:var(--card);border-radius:5px;transform:translateX(0);transition:transform 300ms cubic-bezier(.22,.68,.3,1)}
 .entry-role-switch[data-role=brand]:before{transform:translateX(calc(100% + 4px))}
-.entry-role-switch>button{position:relative;z-index:1;flex:1;min-height:36px;padding:8px 12px;border:0;background:transparent;color:#7a7b70;border-radius:5px;font-size:.9rem;font-weight:400;box-shadow:none}
-.entry-role-switch>button.selected{background:transparent;box-shadow:none;color:#222;font-weight:600}
+.entry-role-switch>button{position:relative;z-index:1;flex:1;min-height:36px;padding:8px 12px;border:0;background:transparent;color:var(--muted);border-radius:5px;font-size:.9rem;font-weight:400;box-shadow:none}
+.entry-role-switch>button.selected{background:transparent;box-shadow:none;color:var(--ink);font-weight:600}
 .entry-password{position:relative}
 .entry-password input{padding-right:48px}
-.entry-password .icon-button{position:absolute;top:50%;right:5px;transform:translateY(-50%);color:#77796f}
-.entry-demo{font-size:.82rem;color:#85867b;margin-top:25px;padding:15px 0;border-top:1px dashed #dddacf}
+.entry-password .icon-button{position:absolute;top:50%;right:5px;transform:translateY(-50%);color:var(--muted)}
+.entry-demo{font-size:.82rem;color:var(--muted);margin-top:25px;padding:15px 0;border-top:1px dashed var(--line)}
 .entry-demo>summary{cursor:pointer;width:max-content}
 .entry-demo>p{font-size:.85rem;line-height:1.5;margin:15px 0}
 .entry-demo .field{margin-top:18px;margin-bottom:0}
