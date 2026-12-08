@@ -74,19 +74,21 @@ test('desktop and mobile interaction paths preserve orientation, mutations and p
   await t.test('mobile Home to Best match cards, concrete fit reasons, filters back and Apply',async()=>{
    narrow=true;await render('/home');
    assert.deepEqual(Array.from(document.querySelectorAll('nav a')).slice(0,5).map(a=>a.textContent),['Home','Profile','Opportunities','Applications','Sponsorships']);
-   const explore=document.querySelector<HTMLAnchorElement>('.home-next-step a.button.primary')!;assert.equal(explore.textContent,'Explore opportunities');await click(explore);assert.equal(location,'/offers?sort=fit');
+   const explore=document.querySelector<HTMLAnchorElement>('.home-next-step a[href="/offers?sort=fit"]')!;assert.equal(explore.textContent,'Explore opportunities');await click(explore);assert.equal(location,'/offers?sort=fit');
    await input('[aria-label="Search opportunities"]','Home Trail');
+   await select('[aria-label="Sport"]','Trail running');
+   await select('[aria-label="Collaboration type"]','Ambassador');
    const offer=(await api('/offers')).find((o:any)=>o.id==='ux-home');assert.ok(offer.match);
    const card=document.querySelector('.opportunity-card')!;assert.ok(card.textContent!.includes(offer.match.score+'%'));assert.match(card.textContent!,/Offer Fit/);
    const pane=document.querySelector('.master-pane') as HTMLElement;pane.scrollTop=137;await act(async()=>pane.dispatchEvent(new w.Event('scroll',{bubbles:true})));
    await click(card.querySelector<HTMLButtonElement>('.master-item')!);
-   assert.ok(document.querySelector('.opportunity-detail .offer-fit-label')!.textContent!.includes(offer.match.score+'%'));
+   assert.ok(document.querySelector('.opportunity-detail .fit-explanation')!.textContent!.includes(offer.match.score+'%'));
    assert.match(document.querySelector('.fit-explanation')!.textContent!,/athlete lists.*offer requests/);assert.match(document.querySelector('.fit-explanation')!.textContent!,/athlete region.*offer region/);
-   await click(button('Back to opportunities'));assert.equal(pane.scrollTop,137);assert.match(location,/sort=fit/);assert.match(location,/q=Home/);
-   await click(document.querySelector<HTMLButtonElement>('.opportunity-card-actions button')!);await click(button('Apply'));await input('.modal textarea','My synthetic athlete calendar fits this opportunity.');
+   await click(button('Back to opportunities'));assert.equal(pane.scrollTop,137);assert.match(location,/sort=fit/);assert.match(location,/q=Home/);const filters=new URLSearchParams(location.split('?')[1]);assert.equal(filters.get('sport'),'Trail running');assert.equal(filters.get('type'),'Ambassador');
+   await click(document.querySelector<HTMLButtonElement>('.opportunity-card .master-item')!);await click(button('Apply'));await input('.modal textarea','My synthetic athlete calendar fits this opportunity.');
    await act(async()=>{document.querySelector('.modal form')!.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await new Promise(r=>setTimeout(r,70));});
    assert.match(location,/applications\//);await render('/offers?q=Home+Trail');const application=one(db,"SELECT id FROM applications WHERE offer_id='ux-home' AND athlete_id='athlete-lucia'")!;
-   assert.equal(document.querySelector('.opportunity-card-actions a')!.getAttribute('href'),'/applications/'+application.id);
+   assert.equal(document.querySelectorAll('.opportunity-card button').length,1);
    await click(document.querySelector<HTMLButtonElement>('.opportunity-card .master-item')!);assert.equal(document.querySelector('.offer-primary-action a')!.textContent,'View application');
   });
   await t.test('profile links to matching opportunities without a second recommendation list',async()=>{
@@ -111,7 +113,7 @@ test('desktop and mobile interaction paths preserve orientation, mutations and p
    const pane=document.querySelector('.master-pane') as HTMLElement;pane.scrollTop=213;await act(async()=>pane.dispatchEvent(new w.Event('scroll',{bubbles:true})));
    await click(button('UX Trail Team'));assert.match(location,/q=UX/);assert.match(location,/offer=ux-opportunity/);
    assert.equal(document.querySelector('[data-item-id="ux-opportunity"]')!.getAttribute('aria-current'),'true');
-   assert.match(document.querySelector('.detail-pane')!.textContent!,/What the brand offers/);
+   assert.match(document.querySelector('.detail-pane')!.textContent!,/Support offered/);
    const detail=document.querySelector('.detail-pane') as HTMLElement;detail.scrollTop=300;
    if(mobile){assert.ok(document.querySelector('.detail-is-open'));await click(button('Back to opportunities'));assert.equal(pane.scrollTop,213);assert.equal((document.querySelector('[aria-label="Search opportunities"]') as HTMLInputElement).value,'UX Trail');await click(button('UX Trail Team'));assert.equal(detail.scrollTop,0);}
   });
@@ -136,11 +138,11 @@ test('desktop and mobile interaction paths preserve orientation, mutations and p
    assert.ok(document.querySelector('.saved-toggle'));assert.equal(document.querySelectorAll('.marketplace-sports').length,0);await click(document.querySelector<HTMLButtonElement>('.saved-toggle')!);assert.match(location,/saved=true/);assert.ok(document.querySelector('.master-item'));
   });
   const deal='demo-v2-application-lucia-active-a-sponsorship';
-  for(const mobile of [false,true])await t.test(`${mobile?'mobile':'desktop'}: own deliverables and Documents do not expose brand agreement`,async()=>{
-   narrow=mobile;await render(`/sponsorships?deal=${deal}`);assert.match(document.querySelector('.detail-pane')!.textContent!,/Deliverables/);
-   assert.match(document.querySelector('[data-documents]')!.textContent!,/No documents available to your account/);
+  for(const mobile of [false,true])await t.test(`${mobile?'mobile':'desktop'}: direct agreement link leaves athlete deliverables accessible`,async()=>{
+   narrow=mobile;await render('/sponsorships?deal='+deal+'&section=agreement');assert.match(document.querySelector('.detail-pane')!.textContent!,/Deliverables/);
+   assert.equal(document.querySelector('[data-documents]'),null);
    assert.doesNotMatch(document.querySelector('.detail-pane')!.textContent!,/Agreement tracking|Amount:|Attach external agreement/);
-   assert.equal(document.querySelectorAll('a[href^="/api/contracts/"]').length,0);await click(button('Manage Documents'));assert.match(location,/section=documents/);
+   assert.equal(document.querySelectorAll('a[href^="/api/contracts/"]').length,0);assert.doesNotMatch(document.querySelector('.detail-pane')!.textContent!,/Agreement · Private/);
   });
   await t.test('accessible metric help uses an overlay, closes on Escape and does not change content flow',async()=>{
    await render('/results');const b=document.querySelector<HTMLButtonElement>('button[aria-label="About Approved deliverables"]')!;assert.ok(b);const page=document.querySelector('.results-page')!,before=page.textContent;
@@ -171,15 +173,30 @@ test('desktop and mobile interaction paths preserve orientation, mutations and p
    const link=document.querySelector<HTMLAnchorElement>('td a[aria-label*="Season partners"][href="/applications/demo-v2-application-lucia-active-a"]');assert.ok(link);
    await click(link);await waitFor('.application-status-bar');assert.equal(location,'/applications/demo-v2-application-lucia-active-a');
    const view=Array.from(document.querySelectorAll<HTMLAnchorElement>('a')).find(a=>a.textContent?.includes('View collaboration'))!;assert.equal(view.getAttribute('href'),'/sponsorships?deal='+deal);await click(view);
-   const task=document.querySelectorAll<HTMLElement>('.task-block')[1];assert.match(task.textContent!,/Submitted for review/);await click(task.querySelector<HTMLButtonElement>('button')!);
-   await select('.modal select','approved');await act(async()=>{document.querySelector('.modal form')!.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await new Promise(r=>setTimeout(r,70));});
+   await render('/home');
+   const reviewLink=document.querySelector<HTMLAnchorElement>('.next-delivery a')!;
+   assert.match(reviewLink.getAttribute('href')!,/deal=.+&deliverable=.+/);
+   await click(reviewLink);
+   const target=new URLSearchParams(location.split('?')[1]).get('deliverable');
+   assert.equal((document.activeElement as HTMLElement).dataset.deliverableId,target);
+   await render('/sponsorships?deal='+deal+'&deliverable='+deal+'-deliverable-1');
+   const task=document.querySelector<HTMLElement>('[data-deliverable-id="'+deal+'-deliverable-1"]')!.closest<HTMLElement>('.task-block')!;assert.match(task.textContent!,/Submitted for review/);
+   assert.ok([...task.querySelectorAll('button')].some(b=>b.textContent==='Request changes'));
+   await click([...task.querySelectorAll('button')].find(b=>b.textContent==='Approve evidence')!);
+   await act(async()=>{document.querySelector('.modal form')!.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await new Promise(r=>setTimeout(r,70));});
    assert.equal(one(db,'SELECT status FROM deliverables WHERE id=?',deal+'-deliverable-1')!.status,'approved');
-   await render('/sponsorships?deal='+deal);assert.match(document.querySelectorAll('.task-block')[1].textContent!,/Approved/);
+   await render('/sponsorships?deal='+deal);assert.match(document.querySelector('[data-deliverable-id="'+deal+'-deliverable-1"]')!.closest('.task-block')!.textContent!,/Approved/);
    const results=Array.from(document.querySelectorAll<HTMLAnchorElement>('a')).find(a=>a.textContent==='View results')!;await click(results);assert.equal(location,'/results?deal='+deal);assert.equal(document.querySelectorAll('.result-partner-block').length,1);
    assert.match(document.querySelector('.result-deliverables')!.textContent!,/Approved/);
    const exactTotal=one(db,'SELECT SUM(sales) n FROM results WHERE sponsorship_id=?',deal)!.n;assert.ok(document.querySelector('.report-totals')!.textContent!.includes(new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(exactTotal)));
    await render(location);assert.equal(document.querySelectorAll('.result-partner-block').length,1);
-   await input('[aria-label="Results period from"]','2099-01-01');assert.equal(document.querySelectorAll('.result-partner-block').length,0);assert.match(document.querySelector('.report-totals')!.textContent!,/0/);
+   await input('[aria-label="Results period from"]','2099-01-01');assert.ok(document.querySelector('.result-source'));
+   await click(button('Apply dates'));
+   assert.equal(document.querySelectorAll('.result-source').length,0);
+   assert.equal(document.querySelectorAll('.result-partner-block').length,1);
+   assert.match(document.querySelector('.roi-stat')!.textContent!,/Not available/);
+   assert.match(document.querySelector('.result-deliverables')!.textContent!,/Approved/);
+   await click(button('Clear dates'));assert.ok(document.querySelector('.result-source'));assert.equal(location,'/results?deal='+deal);
    await render('/results?deal='+deal);assert.match(document.querySelector('.result-source')!.textContent!,/Synthetic example report/);
   });
   await t.test('applications in other states open their own detail instead of a recruitment fallback',async()=>{
@@ -189,7 +206,7 @@ test('desktop and mobile interaction paths preserve orientation, mutations and p
    await render('/campaigns');await waitFor('.stack .card');assert.match(document.querySelector('.page')!.textContent!,/authorized VTX campaigns API/);await select('select','club');assert.equal(document.querySelectorAll('.stack .card').length,1);assert.match(document.querySelector('.stack')!.textContent!,/club/);
   });
   await t.test('athlete sees the approved review state but cannot obtain the brand agreement or amount',async()=>{
-   await login('lucia');await render('/sponsorships?deal='+deal);assert.match(document.querySelectorAll('.task-block')[1].textContent!,/Approved/);await render('/results?deal='+deal);assert.match(document.querySelector('.result-deliverables')!.textContent!,/Approved/);
+   await login('lucia');await render('/sponsorships?deal='+deal);assert.match(document.querySelector('[data-deliverable-id="'+deal+'-deliverable-1"]')!.closest('.task-block')!.textContent!,/Approved/);await render('/results?deal='+deal);assert.match(document.querySelector('.result-deliverables')!.textContent!,/Approved/);
    const privateId=one(db,'SELECT id FROM contracts WHERE sponsorship_id=?',deal)!.id;
    await assert.rejects(api('/contracts/'+privateId+'/download'));const safe=await api('/sponsorships/'+deal);assert.equal('value' in safe,false);assert.equal('terms' in safe,false);assert.deepEqual(safe.contracts,[]);await login('vertice');
   });
@@ -201,9 +218,9 @@ test('desktop and mobile interaction paths preserve orientation, mutations and p
    async function submitSetup(){await act(async()=>{document.querySelector('.onboarding-page form')!.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await new Promise(r=>setTimeout(r,80));});}
    assert.equal(document.querySelectorAll('.athlete-steps .athlete-step').length,3);
    assert.equal(document.querySelector('.onboarding-page form'),null);
-   await click(button('Your profile'));
+   await click(document.querySelector<HTMLButtonElement>('.athlete-step.identity')!);
    assert.ok(document.querySelector('dialog[open] .athlete-profile-form'));
-   assert.equal(document.activeElement?.textContent,'Your profile');
+   assert.equal(document.activeElement?.textContent,'Profile basics');
    const nameInput='.onboarding-page input[required]:not([type=number]):not([aria-label])';
    assert.equal(document.querySelector<HTMLInputElement>(nameInput)!.value,'Signup flow athlete');
    await input(nameInput,'Signup flow athlete edited');
@@ -213,14 +230,14 @@ test('desktop and mobile interaction paths preserve orientation, mutations and p
    await click(button('Trail running'));await input('[aria-label="Setup country"]','Spain');
    await act(async()=>{document.querySelector('dialog')!.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));await new Promise(r=>setTimeout(r,80));});
    assert.equal(document.querySelector('.onboarding-page form'),null);
-   assert.equal(document.activeElement,button('Your profile'));
+   assert.equal(document.activeElement,document.querySelector<HTMLButtonElement>('.athlete-step.identity')!);
    assert.equal((await api('/auth/me')).user.athleteDetails.age,31);
-   await click(button('Your profile'));
+   await click(document.querySelector<HTMLButtonElement>('.athlete-step.identity')!);
    await submitSetup();await click(button('Save & exit'));await waitFor('.home-next-step');
    assert.match(document.querySelector('.banner-index')!.textContent!,/Pending evaluation/);assert.equal(document.querySelector('.banner-index svg'),null);
    await click(document.querySelector<HTMLAnchorElement>('.home-next-step a[href="/onboarding"]')!);await waitFor('.onboarding-page');
    assert.equal(document.querySelector('.onboarding-page form'),null);
-   await click(button('Partnership preferences'));
+   await click(document.querySelector<HTMLButtonElement>('.athlete-step.preferences')!);
    assert.match(document.querySelector('dialog h2')!.textContent!,/Partnership preferences/);
    const ambassador=button('Brand Ambassador');
    await click(document.querySelector<HTMLElement>('.athlete-collaboration-guide summary')!);

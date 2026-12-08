@@ -1,14 +1,16 @@
+import type {ReactNode} from 'react';
 import {preferenceLabel} from './domain';
 import {MapPin,ExternalLink,Trophy,Activity,Users,Handshake,Compass,Instagram,Globe,Heart} from 'lucide-react';
 import {VtxIndex} from './vtx-index';
 import type {Person} from './domain';
 import {Monogram,number} from './ui';
 
-export function PublicProfile({person,compact=false,showIndex=true}:{person:Person;compact?:boolean;showIndex?:boolean}){
+export function PublicProfile({person,compact=false,showIndex=true,afterIdentity}:{person:Person;compact?:boolean;showIndex?:boolean;afterIdentity?:ReactNode}){
  const p=person.profile,athlete=person.role==='athlete',location=[p.location,p.region].filter(Boolean).join(', ');
  return <article className={'public-profile simple-profile profile-story '+(compact?'compact':'')} data-profile>
   <header className="story-hero"><div className="story-hero-image"/><div className="story-hero-caption"><span>{athlete?'The athlete behind the performance':'The people behind the brand'}</span><div className="story-sports">{p.sports.map(s=><span key={s}>{s}</span>)}</div></div></header>
   <div className="story-identity"><div className="story-avatar">{p.photoUrl?<img src={p.photoUrl} alt={person.name+' profile'} referrerPolicy="no-referrer"/>:<Monogram name={person.name} round={athlete}/>}</div><div className="story-name"><span className="eyebrow">{athlete?p.level||'Athlete':p.sector||'Brand'}</span><h2>{person.name}</h2>{[person.publicAgeRange,person.publicGender,person.publicPronouns].filter(Boolean).length>0&&<p>{[person.publicAgeRange,person.publicGender,person.publicPronouns].filter(Boolean).join(' · ')}</p>}{p.headline&&<p>{p.headline}</p>}{location&&<span className="story-location"><MapPin size={16}/>{location}</span>}</div></div>
+  {afterIdentity}
   {(p.tags||[]).length>0&&<div className="tags story-tags">{p.tags.map(tag=><span key={tag}>{tag}</span>)}</div>}
   <div className="story-layout"><div className="story-main">
    <section className="story-section story-about"><div className="story-section-heading"><span className="story-icon"><Compass size={21}/></span><div><span className="eyebrow">A little more than a result</span><h3>{athlete?'My story':'Our story'}</h3></div></div><p className="story-bio pre-line">{p.bio||'A new chapter. This profile is still being built.'}</p>{p.values.length>0&&<div className="story-values"><span>What matters to {athlete?'me':'us'}</span><div>{p.values.map(value=><span key={value}><Heart size={13}/>{value}</span>)}</div></div>}</section>

@@ -28,7 +28,7 @@ Seeded identities, sample conversations, reports, evidence links and payment ent
 
 Use `/register?role=athlete` or `/register?role=brand`. New accounts use the existing hashed passwords, HttpOnly sessions, origin checks and CSRF protection. `/onboarding` saves a resumable profile in three steps for athletes and brands. Photos, bios, links and catalog tags are optional. See [athlete onboarding and Instagram](docs/athlete-onboarding.md) for the athlete flow and test configuration. Draft profiles are excluded from the public directory until setup is completed. Email verification and password recovery are not connected.
 
-Migration `006_onboarding.sql` preserves existing users as completed profiles. Back up SQLite before applying it to an existing installation. New account data is real persisted application data, but new athletes remain Pending evaluation: numeric VTX Index examples are restricted to the three explicit demo identities. The Home gauge animates once per login session and respects reduced motion. The existing Offer Fit rules remain separate.
+Migration `006_onboarding.sql` preserves existing users as completed profiles. Back up SQLite before applying it to an existing installation. New account data is real persisted application data, but new athletes remain Pending evaluation: numeric VTX Index examples are restricted to the seeded demo athletes. The Home gauge animates once per login session and respects reduced motion. The existing Offer Fit rules remain separate.
 
 Profile tags use a shared catalog. Brand discovery combines tags, sport / region, optional minimum SPI / API and explicitly declared competition disciplines. Score ordering puts unevaluated athletes last, without assigning zero. See [the signup and profile review](docs/signup-profile-review.md) for verification and local review steps.
 
@@ -54,7 +54,7 @@ Results are separated into visible collaboration blocks. Athletes see task progr
 
 ## Evaluation-to-results demo
 
-Run `npm run db:migrate` and `npm run db:demo-index` to add the latest local schema and three curated Index examples. `db:demo-index` backs up SQLite and inserts only missing evaluations for the exact synthetic identities `lucia@vtx.test`, `marta@vtx.test` and `iker@vtx.test`. Fresh `db:seed` also prepares them. These independently assigned overall and dimension scores are examples, not an official calculation or scores for real users.
+Run `npm run db:migrate` and `npm run db:demo-index` to add the latest local schema and curated Index examples for all ten seeded demo athletes. `db:demo-index` backs up SQLite and inserts only missing evaluations for the exact synthetic athlete IDs and their reserved `@vtx.test` emails. Fresh `db:seed` also prepares them. These independently assigned overall and dimension scores are examples, not an official calculation or scores for real users.
 
 Results links use `/results?deal=<collaboration-id>`. Optional `from=YYYY-MM-DD` and `to=YYYY-MM-DD` filter by each report's recorded period end date and update both the reports and totals. No full coverage dates are stored, so this is not an overlap calculation. Source references are preserved and `is_demo` distinguishes synthetic reports. Athlete results remain limited to their own task progress; private brand financial reports and agreements remain excluded by the backend.
 
@@ -63,3 +63,7 @@ See [the evaluation demo guide](docs/evaluation-demo.md) for the exact Lucía / 
 ## Existing hosting
 
 Netlify serves `dist/` and proxies `/api/` using `netlify.toml`. The persistent Express backend needs its own running Node process, SQLite storage and an `APP_ORIGIN` matching the public frontend. Never publish `.env`, runtime databases or their backups.
+
+### Open Calls support values
+
+An offer stores one declared EUR value and optional support categories such as Fixed Pay, Product Included and Covered Expenses. It does not store a numeric amount for each category. Brand previews display “Not confirmed cash”. Showing a breakdown would require optional, separately entered amounts for cash, product and expenses, with validation and a way to leave existing totals unallocated.

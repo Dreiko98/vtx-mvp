@@ -23,14 +23,70 @@ export function Applications(){
 export function ApplicationDetail(){const {id}=useParams();return <ApplicationDetailBody key={id} id={id!}/>;}
 function ApplicationDetailBody({id}:{id:string}){
  const {user,refresh,notify}=useWorkspace();const brand=user.role==='brand';
- const [a,setA]=useState<any>(null),[error,setError]=useState(''),[opening,setOpening]=useState(false),[profile,setProfile]=useState(false),[status,setStatus]=useState('shortlisted'),[note,setNote]=useState('');
- const load=useCallback(async()=>{try{setA(await api(`/applications/${id}`));setError('');}catch(e){setError((e as Error).message);}},[id]);
+ const [a,setA]=useState<any>(null),[error,setError]=useState(''),[opening,setOpening]=useState(false),[profile,setProfile]=useState(false);
+ const [status,setStatus]=useState(''),[note,setNote]=useState(''),[confirmReject,setConfirmReject]=useState(false);
+ const load=useCallback(async()=>{try{setA(await api('/applications/'+id));setError('');}catch(e){setError((e as Error).message);}},[id]);
  useEffect(()=>{void load();const timer=setInterval(()=>void load(),15000);return()=>clearInterval(timer);},[load]);
  async function updated(){await load();await refresh();}
  if(error&&!a)return <div className="page"><ErrorBox error={error}/><Link to="/applications" className="button">Back to applications</Link></div>;
  if(!a)return <Loading/>;
  const closed=['accepted','rejected','withdrawn'].includes(a.status);
- return <div className={"page "+(brand?"brand-athlete-review":"")}><Link className="text-link back-link" to="/applications">Back to applications</Link><Header eyebrow={brand?"Athlete review":undefined} summary title={brand?a.athlete_name:a.brand_name} description={a.offer_title} action={<Link className="button" to={`/messages?application=${a.id}`}><MessageCircle size={17}/> Coordinate</Link>}/><div className="application-status-bar"><Badge status={a.status}/><span>Applied {day(a.created_at)}</span>{brand?<a className="text-link" href="#athlete-profile"><UserRound size={16}/> Athlete profile</a>:<button className="text-link" onClick={()=>setProfile(true)}><UserRound size={16}/> View profile</button>}{a.sponsorshipId?<Link className="button primary" to={collaborationPath(a.sponsorshipId)}><Handshake size={16}/> View collaboration</Link>:brand&&['shortlisted','accepted'].includes(a.status)&&<button className="button primary" onClick={()=>setOpening(true)}>Open collaboration</button>}</div><ErrorBox error={error}/><div className={brand?"brand-review-grid":"two-column application-columns"}><div className="stack">{brand&&<section id="athlete-profile" className="brand-review-profile" aria-label="Athlete profile"><PublicProfile showIndex={false} person={{id:a.athlete_id,name:a.athlete_name,role:"athlete",index:a.athleteIndex,profile:a.athlete_profile,...a.athletePublicDetails}}/></section>}<Card title="The introduction"><TextPreview text={a.motivation}/></Card>{!brand&&!closed&&<Card title="Your application"><ActionForm label="Withdraw application" onSubmit={async()=>{await api(`/applications/${a.id}/status`,'PATCH',{status:'withdrawn',note:'The athlete withdrew their application.'});await updated();}}><p className="caption">Selection and collaboration tracking are managed by the brand.</p></ActionForm></Card>}</div><aside className={brand?"brand-review-decisions story-aside":undefined}>{brand&&<><VtxIndex profile={a.athlete_profile} evaluation={a.athleteIndex}/><Card title="Offer Fit" className="review-offer-fit"><span className="eyebrow">For this opportunity</span><h3>{a.offer_title}</h3><MatchBreakdown match={a.offerFit}/></Card></>}{brand&&!closed&&<Card title="Athlete selection"><ActionForm label="Update status" onSubmit={async()=>{await api(`/applications/${a.id}/status`,'PATCH',{status,note});setNote('');await updated();notify('Selection status saved.');}}><Field label="Next status"><select value={status} onChange={e=>setStatus(e.target.value)}>{['reviewing','shortlisted','rejected'].map(v=><option value={v} key={v}>{statusLabels[v]}</option>)}</select></Field><Field label="Note for the athlete"><textarea rows={2} maxLength={2000} value={note} onChange={e=>setNote(e.target.value)}/></Field></ActionForm><p className="caption">Select the athlete, then open collaboration tracking. Negotiate and sign outside VTX.</p></Card>}<Fold title="Status history"><ol className="timeline">{[...a.events].reverse().map((e:any)=><li key={e.id}><Badge status={e.status}/><strong>{e.actor_name}</strong><small>{day(e.created_at)}</small></li>)}</ol></Fold></aside></div>{opening&&<AgreementForm application={a} onClose={()=>setOpening(false)}/>} {profile&&<Modal title="Profile" wide onClose={()=>setProfile(false)}><PublicProfile person={{id:brand?a.athlete_id:a.brand_id,name:brand?a.athlete_name:a.brand_name,role:brand?'athlete':'brand',index:brand?a.athleteIndex:undefined,profile:brand?a.athlete_profile:a.brand_profile,...(brand?a.athletePublicDetails:{})}}/></Modal>}</div>;
+ const tracking=Boolean(a.sponsorshipId);
+ const canOpen=brand&&!tracking&&['shortlisted','accepted'].includes(a.status);
+ const canSelect=brand&&!closed&&!tracking;
+ const nextStep=tracking?'Follow deliverables in the collaboration.':canOpen?'Open collaboration tracking when you’re ready. Negotiate and sign outside VTX.'
+  :a.status==='rejected'?'The brand declined this application.':a.status==='withdrawn'?'The athlete withdrew this application.'
+  :brand?'Review the application and choose a selection decision.'
+  :['shortlisted','accepted'].includes(a.status)?'You’ve been selected. The brand can now open collaboration tracking.':'Awaiting brand decision.';
+ const selectionLabel=status==='shortlisted'?'Select athlete':status==='rejected'?'Review rejection':status==='reviewing'?'Mark in review':'Update status';
+ async function saveDecision(decision:string){
+  await api('/applications/'+a.id+'/status','PATCH',{status:decision,note});
+  setStatus('');setNote('');setConfirmReject(false);await updated();notify('Selection status saved.');
+ }
+ const selectionForm=canSelect&&<ActionForm label={selectionLabel} onSubmit={async()=>{
+  if(!status||status===a.status)throw new Error('Choose a different selection decision.');
+  if(status==='rejected'){setConfirmReject(true);return;}
+  await saveDecision(status);
+ }}>
+  <Field label="Selection decision"><select aria-label="Selection decision" required value={status} onChange={event=>setStatus(event.target.value)}>
+   <option value="">Choose a decision</option>{['reviewing','shortlisted','rejected'].filter(value=>value!==a.status).map(value=><option key={value} value={value}>{statusLabels[value]}</option>)}
+  </select></Field>
+  <Field label="Status history note (optional)"><textarea rows={2} maxLength={2000} value={note} onChange={event=>setNote(event.target.value)}/></Field>
+ </ActionForm>;
+ return <div className={'page '+(brand?'brand-athlete-review':'')}>
+  <Link className="text-link back-link" to="/applications">Back to applications</Link>
+  <Header summary title={brand?a.athlete_name:a.brand_name} description={a.offer_title}
+   action={<Link className="button" to={'/messages?application='+encodeURIComponent(a.id)}><MessageCircle size={17}/> Open conversation</Link>}/>
+  <div className="application-status-bar">
+   <strong>Current status</strong><Badge status={a.status}/><span>Applied {day(a.created_at)}</span>
+   {brand?<a className="text-link" href="#athlete-profile"><UserRound size={16}/> Athlete profile</a>:<button className="text-link" onClick={()=>setProfile(true)}><UserRound size={16}/> View profile</button>}
+  </div>
+  <ErrorBox error={error}/>
+  <Card title="Next step" className="application-next-step">
+   <p>{nextStep}</p>
+   {tracking&&<Link className="button primary" to={collaborationPath(a.sponsorshipId)}><Handshake size={16}/> View collaboration</Link>}
+   {canOpen&&<button className="button primary" onClick={()=>setOpening(true)}>Open collaboration tracking</button>}
+   {canSelect&&(canOpen?<Fold title="Change selection decision">{selectionForm}</Fold>:selectionForm)}
+  </Card>
+  <div className={brand?'brand-review-grid':'two-column application-columns'}>
+   <div className="stack">
+    {brand&&<section id="athlete-profile" className="brand-review-profile" aria-label="Athlete profile"><PublicProfile showIndex={false} person={{id:a.athlete_id,name:a.athlete_name,role:'athlete',index:a.athleteIndex,profile:a.athlete_profile,...a.athletePublicDetails}}/></section>}
+    <Card title="The introduction"><TextPreview text={a.motivation}/></Card>
+    {!brand&&!closed&&!tracking&&<Card title="Your application"><ActionForm label="Withdraw application" onSubmit={async()=>{
+     await api('/applications/'+a.id+'/status','PATCH',{status:'withdrawn',note:'The athlete withdrew their application.'});await updated();
+    }}><p className="caption">You can withdraw while the application is open.</p></ActionForm></Card>}
+   </div>
+   <aside className={brand?'brand-review-decisions story-aside':undefined}>
+    {brand&&<><VtxIndex profile={a.athlete_profile} evaluation={a.athleteIndex}/><Card title="Offer Fit" className="review-offer-fit"><h3>{a.offer_title}</h3><MatchBreakdown match={a.offerFit}/></Card></>}
+    <Fold title="Status history"><ol className="timeline">{[...a.events].reverse().map((event:any)=><li key={event.id}><Badge status={event.status}/><strong>{event.actor_name}</strong><small>{day(event.created_at)}</small></li>)}</ol></Fold>
+   </aside>
+  </div>
+  {opening&&canOpen&&<AgreementForm application={a} onClose={()=>setOpening(false)}/>}
+  {confirmReject&&canSelect&&<Modal title="Reject application?" onClose={()=>setConfirmReject(false)}>
+   <ActionForm label="Reject application" onSubmit={()=>saveDecision('rejected')}><p>This closes the application for {a.athlete_name}.</p></ActionForm>
+  </Modal>}
+  {profile&&<Modal title="Profile" wide onClose={()=>setProfile(false)}><PublicProfile person={{id:a.brand_id,name:a.brand_name,role:'brand',profile:a.brand_profile}}/></Modal>}
+ </div>;
 }
 
 export function Messages(){

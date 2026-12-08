@@ -1,25 +1,106 @@
+import {useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
-import {resultsView,estimatedRoi} from './results-data';
+import {resultsView,estimatedRoi,reportDateError} from './results-data';
 import {deliverableNextStep} from './domain';
-import {collaborationPath} from './routes';
+import {collaborationPath,deliverablePath} from './routes';
 import {useWorkspace} from './App';
 import {Empty,ErrorBox,Field,Header,DeliverableBadge,day,money,number} from './ui';
 import {InfoTip} from './info-tip';
+import type {DeliveryTask} from './delivery';
+
+function ReportDates({from,to,onApply}:{from:string;to:string;onApply:(from:string,to:string)=>void}){
+ const [draftFrom,setFrom]=useState(from),[draftTo,setTo]=useState(to),[error,setError]=useState('');
+ return <form className="results-filters report-date-form" aria-label="Report dates" noValidate onSubmit={event=>{
+  event.preventDefault();
+  const invalid=!event.currentTarget.checkValidity()?'Enter complete report dates.':reportDateError(draftFrom,draftTo);
+  setError(invalid);
+  if(!invalid)onApply(draftFrom,draftTo);
+ }}>
+  <Field label="Report end date from"><input aria-label="Results period from" type="date" value={draftFrom} onChange={event=>setFrom(event.target.value)}/></Field>
+  <Field label="Report end date to"><input aria-label="Results period to" type="date" value={draftTo} onChange={event=>setTo(event.target.value)}/></Field>
+  <div className="report-date-actions">
+   <button type="submit" className="button primary">Apply dates</button>
+   <button type="button" className="button" onClick={()=>{setFrom('');setTo('');setError('');onApply('','');}}>Clear dates</button>
+  </div>
+  <ErrorBox error={error}/>
+ </form>;
+}
 
 export function Results(){
  const {user,deals}=useWorkspace(),brand=user.role==='brand';
- const [params,setParams]=useSearchParams(),filters={deal:params.get('deal')||'',from:params.get('from')||'',to:params.get('to')||''};
- const {rows,totals:r,error}=resultsView(deals,filters,brand);
- const roi=estimatedRoi(r.sales,r.cost),hasDemo=rows.some(s=>s.results.some((report:any)=>report.is_demo));
- const update=(key:string,value:string)=>setParams(p=>{if(value)p.set(key,value);else p.delete(key);return p;},{replace:true});
- const allTasks=rows.flatMap(s=>s.deliverables),completed=allTasks.filter(d=>d.status==='approved').length,evidence=allTasks.filter(d=>!!d.evidence_url).length;
- return <div className="page results-page"><Header title="Results"/><div className="results-filters"><Field label="Collaboration"><select aria-label="Results collaboration" value={filters.deal} onChange={e=>update('deal',e.target.value)}><option value="">All collaborations</option>{filters.deal&&!deals.some(s=>s.id===filters.deal)&&<option value={filters.deal}>Collaboration unavailable</option>}{deals.map(s=><option key={s.id} value={s.id}>{brand?s.athlete_name:s.brand_name} / {s.offer_title} / {day(s.start_date)}</option>)}</select></Field><Field label={brand?'Report end date from':'Deliverable due date from'}><input aria-label="Results period from" type="date" value={filters.from} max={filters.to||undefined} onChange={e=>update('from',e.target.value)}/></Field><Field label={brand?'Report end date to':'Deliverable due date to'}><input aria-label="Results period to" type="date" value={filters.to} min={filters.from||undefined} onChange={e=>update('to',e.target.value)}/></Field><button className="button" onClick={()=>setParams(p=>{for(const key of ['deal','from','to'])p.delete(key);return p;},{replace:true})}>Clear filters</button></div><ErrorBox error={error}/><p className="caption">{brand?'Totals include only reports whose recorded period end date is inside this range. Deliverable states show current progress, independently of the reporting period.':'Progress includes your deliverables with due dates in the selected range.'}</p>
- <div className={"stats-grid report-totals "+(brand?"with-roi":"")}>
- {brand?<><div className="stat"><span>Reported reach <InfoTip label="Reported reach"><p>Sum of reach entered in the collaboration reports selected by these filters. These are manually declared counts, not verified or deduplicated unique people.</p></InfoTip></span><strong>{number(r.reach)}</strong><small>Reported audience count</small></div><div className="stat"><span>Attributed sales <InfoTip label="Attributed sales in EUR"><p>Sum of sales amounts in the selected reports, in EUR. The source and attribution notes are recorded with each report. No shop or attribution service is connected.</p></InfoTip></span><strong>{money(r.sales)}</strong><small>EUR / manually entered</small></div><div className="stat"><span>Recorded investment <InfoTip label="Recorded investment in EUR"><p>Sum of costs in the selected reports in EUR, not the agreement amount or recorded payment. This recorded investment is used in the sales-based Estimated ROI calculation.</p></InfoTip></span><strong>{money(r.cost)}</strong><small>EUR / manually entered</small></div><div className="stat roi-stat"><span>Estimated ROI <InfoTip label="Estimated ROI"><p>(Attributed sales ? recorded investment) / recorded investment ? 100, using the totals selected by these filters. This sales-based estimate does not account for product margin or additional unrecorded costs; it is not profit-based ROI.</p><p>Manually entered reports; no store attribution service is connected. A positive recorded investment is required.</p>{hasDemo&&<p>Includes synthetic example reports.</p>}</InfoTip></span><strong>{roi===undefined?"N/A":new Intl.NumberFormat("en-GB",{maximumFractionDigits:1,minimumFractionDigits:1}).format(roi)+"%"}</strong><small>{roi===undefined?"Requires recorded investment":hasDemo?"Sales-based / includes demo data":"Sales-based / manually entered"}</small></div></>:<><div className="stat"><span>Approved deliverables <InfoTip label="Approved deliverables"><p>Number of your collaboration tasks marked Approved by the managing brand. This is task progress, not a measure of campaign impact.</p></InfoTip></span><strong>{completed} / {allTasks.length}</strong><small>Tasks in the selected collaborations</small></div><div className="stat"><span>Evidence links <InfoTip label="Evidence links"><p>Number of your tasks with a saved evidence URL. Links are supplied manually and are not verified by VTX.</p></InfoTip></span><strong>{evidence}</strong><small>Tasks with an evidence link</small></div></>}
- </div><h2>{brand?'By athlete and collaboration':'By brand and collaboration'}</h2><div className="results-partners">{rows.map(s=>{
- const totals=s.results.reduce((a:any,r:any)=>({reach:a.reach+r.reach,engagements:a.engagements+r.engagements,sales:a.sales+r.sales,cost:a.cost+r.cost}),{reach:0,engagements:0,sales:0,cost:0}),done=s.deliverables.filter((d:any)=>d.status==='approved').length;
- return <section className="result-partner-block" key={s.id}><header><span className="eyebrow">{brand?'Athlete':'Brand'}</span><h2>{brand?s.athlete_name:s.brand_name}</h2><h3>{s.offer_title}</h3><p>{day(s.start_date)} to {day(s.end_date)}</p></header>
- {brand?<><dl className="report-breakdown"><div><dt>Reported reach</dt><dd>{number(totals.reach)}</dd></div><div><dt>Interactions</dt><dd>{number(totals.engagements)}</dd></div><div><dt>Attributed sales (EUR)</dt><dd>{money(totals.sales)}</dd></div><div><dt>Investment (EUR)</dt><dd>{money(totals.cost)}</dd></div></dl>{s.results.map((report:any)=><article className="result-source" key={report.id}><div className="row"><h4>Period ending {day(report.date)}</h4><span className={'badge '+(report.is_demo?'draft':'reviewing')}>{report.is_demo?'Synthetic example report':'Manual report'}</span></div><p><strong>Source:</strong> {report.source}</p><p>{report.note}</p><p className="caption">Entered by {report.author_name} on {day(report.created_at)}</p></article>)}{!s.results.length&&<p>No sourced reports recorded.</p>}</>:null}<section className="result-deliverables"><h3>Deliverable status</h3><p className="progress-heading">{done} of {s.deliverables.length} deliverables approved</p><ul className="result-task-list">{s.deliverables.map((d:any)=><li key={d.id}><div className="grow"><strong>{d.title}</strong><p>Due {day(d.due)}</p><p className="caption">{deliverableNextStep(d.status,brand)}</p>{d.evidence_url&&<a href={d.evidence_url} target="_blank" rel="noreferrer" className="text-link">View evidence</a>}</div><DeliverableBadge status={d.status}/></li>)}</ul></section>
- <Link className="button" to={collaborationPath(s.id)}>View collaboration</Link></section>;
- })}</div>{!rows.length&&<Empty title="No results match these filters"/>}</div>;
+ const [params,setParams]=useSearchParams();
+ const filters={deal:params.get('deal')||'',from:params.get('from')||'',to:params.get('to')||''};
+ const {rows,progressRows,totals,error}=resultsView(deals,filters,brand);
+ const reports=rows.flatMap(deal=>deal.results),hasDemo=reports.some(report=>report.is_demo);
+ const roi=estimatedRoi(totals.sales,totals.cost);
+ const roiLabel=roi===undefined?'Not available':new Intl.NumberFormat('en-GB',{minimumFractionDigits:1,maximumFractionDigits:1}).format(roi)+'%';
+ const allTasks:DeliveryTask[]=progressRows.flatMap(deal=>deal.deliverables);
+ const approved=allTasks.filter(task=>task.status==='approved').length;
+ const range=error?'Invalid dates':filters.from&&filters.to?day(filters.from)+' to '+day(filters.to)
+  :filters.from?'From '+day(filters.from):filters.to?'Through '+day(filters.to):'All report dates';
+ const applyDates=(from:string,to:string)=>setParams(previous=>{
+  if(from)previous.set('from',from);else previous.delete('from');
+  if(to)previous.set('to',to);else previous.delete('to');
+  return previous;
+ },{replace:true});
+ return <div className="page results-page">
+  <Header title="Results"/>
+  <div className="results-filters results-collaboration">
+   <Field label="Collaboration"><select aria-label="Results collaboration" value={filters.deal} onChange={event=>{
+    const value=event.target.value;
+    setParams(previous=>{if(value)previous.set('deal',value);else previous.delete('deal');return previous;},{replace:true});
+   }}>
+    <option value="">All collaborations</option>
+    {filters.deal&&!deals.some(deal=>deal.id===filters.deal)&&<option value={filters.deal}>Collaboration unavailable</option>}
+    {deals.map(deal=><option key={deal.id} value={deal.id}>{brand?deal.athlete_name:deal.brand_name} / {deal.offer_title} / {day(deal.start_date)}</option>)}
+   </select></Field>
+  </div>
+  {brand&&<section aria-labelledby="reported-performance">
+   <h2 id="reported-performance">Reported performance</h2>
+   <ReportDates key={JSON.stringify([filters.from,filters.to])} from={filters.from} to={filters.to} onApply={applyDates}/>
+   <p role="status" className="applied-report-range"><strong>Applied range:</strong> {range}</p>
+   <ErrorBox error={error}/>
+   {!error&&<p className="caption">Reports are included by their recorded period end date. {hasDemo?'Includes demo data · Manual attribution.':'Manually entered reports · Manual attribution.'}</p>}
+   <div className="stats-grid report-totals with-roi">
+    <div className="stat"><span>Reported reach <InfoTip label="Reported reach"><p>Sum of the included reports. People may be counted in more than one report.</p></InfoTip></span><strong>{reports.length?number(totals.reach):'—'}</strong></div>
+    <div className="stat"><span>Attributed sales</span><strong>{reports.length?money(totals.sales):'—'}</strong></div>
+    <div className="stat"><span>Recorded investment</span><strong>{totals.cost>0?money(totals.cost):'Not recorded'}</strong></div>
+    <div className="stat roi-stat"><span>Estimated ROI</span><strong>{roiLabel}</strong></div>
+   </div>
+   <p className="caption">Estimated ROI = (attributed sales − recorded investment) ÷ recorded investment × 100. This uses manually reported sales and costs in the applied range. A positive recorded investment is required.</p>
+   {!error&&(rows.length?<div className="results-partners">{rows.flatMap(deal=>deal.results.map((report:any)=><article className="result-source" key={report.id}>
+    <div className="row"><h3>Period ending {day(report.date)}</h3><span className={'badge '+(report.is_demo?'draft':'reviewing')}>{report.is_demo?'Synthetic example report':'Manual report'}</span></div>
+    <p>{deal.athlete_name} · {deal.offer_title}</p>
+    <dl className="report-breakdown">
+     <div><dt>Reach</dt><dd>{number(report.reach)}</dd></div><div><dt>Interactions</dt><dd>{number(report.engagements)}</dd></div>
+     <div><dt>Attributed sales</dt><dd>{money(report.sales)}</dd></div><div><dt>Recorded investment</dt><dd>{report.cost>0?money(report.cost):'Not recorded'}</dd></div>
+    </dl>
+    <p><strong>Source:</strong> {report.source}</p>{report.note&&<p>{report.note}</p>}
+    <p className="caption">Entered by {report.author_name} on {day(report.created_at)}</p>
+   </article>))}</div>:<Empty title={filters.from||filters.to?'No reports in this period':'No sourced reports recorded'}/>)}
+  </section>}
+  <section className="results-progress" aria-labelledby="results-progress">
+   <h2 id="results-progress">{brand?'Deliverables right now':'Deliverable progress'}</h2>
+   <div className="stats-grid report-totals">
+    <div className="stat"><span>Approved deliverables <InfoTip label="Approved deliverables"><p>Current task states for the selected collaborations.</p></InfoTip></span>
+     <strong>{approved} of {allTasks.length}</strong><small>Approved in selected collaborations</small>
+    </div>
+   </div>
+   {!progressRows.length&&<Empty title="No collaborations in this view"/>}
+   <div className="results-partners">{progressRows.map(deal=>{
+    const tasks:DeliveryTask[]=deal.deliverables,done=tasks.filter(task=>task.status==='approved').length;
+    return <section className="result-partner-block" key={deal.id}>
+     <header><span className="eyebrow">{brand?'Athlete':'Brand'}</span><h2>{brand?deal.athlete_name:deal.brand_name}</h2><h3>{deal.offer_title}</h3><p>{day(deal.start_date)} to {day(deal.end_date)}</p></header>
+     <section className="result-deliverables">
+      <h3>Deliverable status</h3><p className="progress-heading">{done} of {tasks.length} deliverables approved</p>
+      <ul className="result-task-list">{tasks.map(task=><li key={task.id}>
+       <div className="grow"><Link className="text-link" to={deliverablePath(deal.id,task.id)}>{task.title}</Link><p>Due {day(task.due)}</p><p className="caption">{deliverableNextStep(task.status,brand)}</p></div>
+       <DeliverableBadge status={task.status}/>
+      </li>)}</ul>
+     </section>
+     <Link className="button" to={collaborationPath(deal.id)}>View collaboration</Link>
+    </section>;
+   })}</div>
+  </section>
+ </div>;
 }

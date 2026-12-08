@@ -120,3 +120,58 @@
 @media(max-width:760px){.collaboration-list-item{margin:14px;width:calc(100% - 28px);border:1px solid var(--line);border-radius:8px;background:var(--card);gap:14px}.collaboration-list-item.is-selected{border-color:var(--red)}}
 
 .registration-scene .entry-caption,.registration-scene .entry-caption h2{color:var(--on-dark)}.registration-scene .entry-caption>span{color:var(--on-dark)}
+
+.matching-context { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-block-end: 16px; }
+.matching-context .inline-select { font-size: .9rem; flex-wrap: wrap; }
+.matching-context select { max-width: min(100%, 24rem); }
+.opportunity-support { display: grid; gap: 3px; }
+.opportunity-support small { color: var(--muted); }
+
+@media (min-width: 761px) {
+ .athlete-opportunities .master-detail { grid-template-columns: minmax(240px, 2fr) minmax(0, 3fr); }
+}
+.athlete-opportunities .opportunity-detail { font-size: .95rem; }
+.athlete-opportunities .opportunity-detail > h2 { font-size: clamp(1.5rem, 3vw, 2rem); margin-block: 12px 6px; }
+.athlete-opportunities .opportunity-detail .detail-section { padding-block: 14px; margin-block-start: 14px; }
+.athlete-opportunities .opportunity-detail .detail-section h3 { font-size: 1.1rem; margin-block-end: 8px; }
+.athlete-opportunities .opportunity-detail .detail-section p { max-inline-size: 68ch; margin-block: 6px; line-height: 1.5; }
+.athlete-opportunities .opportunity-detail .simple-definition { gap: 12px 24px; margin-block: 8px; }
+.athlete-opportunities .opportunity-detail .simple-definition dd { margin-block-end: 4px; }
+.athlete-opportunities .opportunity-card .master-item { padding: clamp(12px, 2vw, 18px); gap: 8px; }
+.athlete-opportunities .opportunity-card-meta { display: flex; flex-wrap: wrap; flex-direction: row; gap: 4px 12px; }
+.athlete-opportunities .opportunity-support { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.athlete-opportunities .opportunity-support small { flex-basis: 100%; }
+.directory-fit-banner { margin-block: 0 16px; }
+.directory-fit-summary { display: flex; align-items: center; gap: 12px; padding: 9px 14px; border-radius: 10px; list-style: none; }
+summary.directory-fit-summary { cursor: pointer; }
+.directory-fit-summary::-webkit-details-marker { display: none; }
+.directory-fit-summary > span { flex: 1; min-inline-size: 0; }
+.directory-fit-label { display: block; font-size: .75rem; }
+.directory-fit-summary strong { display: block; font-size: .91rem; line-height: 1.25; overflow-wrap: anywhere; }
+.directory-fit-score { font-size: 1.35rem; white-space: nowrap; }
+.directory-fit-summary > p { margin: 0; max-inline-size: 10em; font-size: .82rem; text-align: end; }
+.directory-fit-summary > svg { flex: 0 0 auto; }
+.directory-fit-banner details[open] .directory-fit-summary > svg { transform: rotate(180deg); }
+.directory-fit-factors { margin-block-start: 8px; }
+
+.sponsorship-detail .documents-section, .sponsorship-detail [data-deliverable-id] { scroll-margin-block-start: 52px; }
+.sponsorship-detail .documents-section > .section-heading { margin-block-start: 20px; }
+.application-next-step .fold { margin-block-start: 14px; }
+
+.results-filters.results-collaboration { grid-template-columns: minmax(0, 1fr); }
+.results-filters.report-date-form { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; }
+.report-date-form > .field:first-child { grid-column: auto; }
+.report-date-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.report-date-form > .error { grid-column: 1 / -1; margin: 0; }
+.results-page .results-progress { margin-block-start: 28px; }
+.results-page .report-totals .stat strong { overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+ .results-filters.report-date-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+ .report-date-actions { grid-column: 1 / -1; }
+ .results-page .report-totals.with-roi { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+ .result-source .report-breakdown { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+}
+
+.split-toolbar .sponsorship-status { white-space: nowrap; flex-shrink: 0; font-size: .9rem; }
+.open-call-states { display: flex; flex-wrap: wrap; gap: 8px; margin-block-end: 14px; }
+.offer-field-error { color: var(--red); }

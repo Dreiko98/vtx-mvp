@@ -23,5 +23,6 @@ export interface DeliveryTask {
  title:string;
  due:string;
  status:string;
+ evidence_url?:string;
  submissions?:DeliverableSubmission[];
 }

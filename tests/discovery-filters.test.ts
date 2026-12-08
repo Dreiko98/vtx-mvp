@@ -14,7 +14,7 @@ test('tags combine with explicit competition discipline and real available SPI/A
   const filters={tags:['Vegan'],spi:'70',api:'80',competition:'Triathlon',sort:'spi'};
   assert.deepEqual(filterAthleteMetrics(people,filters).map(p=>p.id),['athlete-lucia']);assert.equal(filterAthleteMetrics(people,{...filters,spi:'90'}).length,0);
   assert.equal(filterAthleteMetrics(people,{...filters,competition:'Cycling'}).length,0);
-  const sorted=filterAthleteMetrics(people,{tags:[],spi:'',api:'',competition:'',sort:'spi'});assert.equal(sorted[0].id,'athlete-iker');assert.ok(sorted.slice(3).every(p=>!p.index));
+  const sorted=filterAthleteMetrics(people,{tags:[],spi:'',api:'',competition:'',sort:'spi'});assert.equal(sorted[0].id,'athlete-iker');assert.ok(sorted.every(p=>p.index));
   assert.ok(scoreOrder(0,undefined)<0);assert.ok(scoreOrder(undefined,0)>0);
  }finally{db.close();}
 });

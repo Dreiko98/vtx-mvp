@@ -3,7 +3,7 @@ import {Upload} from 'lucide-react';
 import {api} from './api';
 import {useWorkspace} from './App';
 import {url,deliverableLabels} from './domain';
-import {evidenceExtensions,maxEvidenceBytes,type DeliveryTask,type DeliverableSubmission} from './delivery';
+import {evidenceExtensions,maxEvidenceBytes,type DeliveryTask} from './delivery';
 import {ActionForm,day,ErrorBox,Field,Modal} from './ui';
 
 export function SubmitDelivery({task,onClose}:{task:DeliveryTask;onClose:()=>void}){
@@ -55,26 +55,38 @@ export function SubmitDelivery({task,onClose}:{task:DeliveryTask;onClose:()=>voi
  </Modal>;
 }
 
-function ReviewDelivery({task,attempt,onClose}:{task:DeliveryTask;attempt:DeliverableSubmission;onClose:()=>void}){
+type ReviewDecision='approved'|'changes_requested';
+
+export function DeliveryReviewActions({task}:{task:DeliveryTask}){
  const {refresh,notify}=useWorkspace();
- const [status,setStatus]=useState<'approved'|'changes_requested'>('approved');
+ const [decision,setDecision]=useState<ReviewDecision|null>(null);
  const [note,setNote]=useState('');
- return <Modal title="Review submission" onClose={onClose}>
-  <div className="delivery-context"><h3>{task.title}</h3><p>Submitted {day(attempt.created_at)}</p></div>
-  <ActionForm label={status==='approved'?'Approve submission':'Request changes'} onSubmit={async()=>{
-   await api('/deliverables/'+encodeURIComponent(task.id)+'/submissions/'+encodeURIComponent(attempt.id)+'/review','POST',{status,note});
-   await refresh().catch(()=>{});
-   notify(status==='approved'?'Submission approved.':'Changes requested.');
-   onClose();
-  }}>
-   <Field label="Decision"><select value={status} onChange={event=>setStatus(event.target.value as typeof status)}><option value="approved">Approve</option><option value="changes_requested">Request changes</option></select></Field>
-   <Field label={status==='approved'?'Feedback (optional)':'Describe the changes needed'}><textarea required={status==='changes_requested'} rows={4} maxLength={2000} value={note} onChange={event=>setNote(event.target.value)}/></Field>
-  </ActionForm>
- </Modal>;
+ const attempt=task.submissions?.[0];
+ if(attempt?attempt.review_status:!task.evidence_url)return null;
+ const approve=decision==='approved';
+ const label=approve?'Approve evidence':'Request changes';
+ const path='/deliverables/'+encodeURIComponent(task.id);
+ return <>
+  <div className="actions">
+   <button type="button" className="button primary" onClick={()=>{setNote('');setDecision('approved');}}>Approve evidence</button>
+   <button type="button" className="button" onClick={()=>{setNote('');setDecision('changes_requested');}}>Request changes</button>
+  </div>
+  {decision&&<Modal title={label} onClose={()=>setDecision(null)}>
+   <div className="delivery-context"><h3>{task.title}</h3>{attempt&&<p>Submitted {day(attempt.created_at)}</p>}</div>
+   <ActionForm label={label} onSubmit={async()=>{
+    if(!approve&&!note.trim())throw new Error('Explain what the athlete should change.');
+    await api(attempt?path+'/submissions/'+encodeURIComponent(attempt.id)+'/review':path+'/review','POST',{status:decision,note});
+    await refresh().catch(()=>{});
+    notify(approve?'Evidence approved.':'Changes requested.');
+    setDecision(null);
+   }}>
+    <Field label={approve?'Feedback (optional)':'Describe the changes needed'}><textarea required={!approve} rows={4} maxLength={2000} value={note} onChange={event=>setNote(event.target.value)}/></Field>
+   </ActionForm>
+  </Modal>}
+ </>;
 }
 
-export function DeliveryHistory({task,reviewable}:{task:DeliveryTask;reviewable:boolean}){
- const [review,setReview]=useState<DeliverableSubmission|null>(null);
+export function DeliveryHistory({task}:{task:DeliveryTask}){
  const attempts=task.submissions??[];
  if(!attempts.length)return null;
  return <section className="delivery-history" aria-label="Submission history">
@@ -88,9 +100,7 @@ export function DeliveryHistory({task,reviewable}:{task:DeliveryTask;reviewable:
     {attempt.note&&<p className="pre-line">{attempt.note}</p>}
     {attempt.reviewed_at&&<p className="caption">{attempt.reviewer_name} · {day(attempt.reviewed_at)}</p>}
     {attempt.review_note&&<p className="pre-line">{attempt.review_note}</p>}
-    {reviewable&&index===0&&!attempt.review_status&&<div><button type="button" className="button" onClick={()=>setReview(attempt)}>Review submission</button></div>}
    </li>;
   })}</ol>
-  {review&&<ReviewDelivery task={task} attempt={review} onClose={()=>setReview(null)}/>}
  </section>;
 }

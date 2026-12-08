@@ -20,6 +20,8 @@
   padding: clamp(20px,4vw,36px);
   margin-bottom: 20px;
   border-radius: 20px;
+}
+.next-delivery, .directory-fit-summary {
   color: var(--on-dark);
   background: linear-gradient(110deg,#5a0e14 12%,#9e1b12bb),radial-gradient(circle,#f9a69a 1px,transparent 1.5px) 0 0/8px 8px,#9e1b12;
 }
