@@ -1,5 +1,6 @@
 import { all, id, one, passwordHash, run, transaction, type DB } from './db.ts';
 import {seedDemoIndex,markSeededDemoReports} from './demo-index.ts';
+import {demoOffers} from './demo-offers.ts';
 import type { Profile } from '../src/domain.ts';
 
 export const DEMO_PASSWORD='DemoVTX2026!';
@@ -17,7 +18,7 @@ const brands=[
  ['nordpeak','Nordpeak Outdoor','Andorra','Mountain & outdoor','Ultra trail','Adventure'],
  ['fuelix','Fuelix Nutrition','Valencia','Sports nutrition','Any endurance','Community'],
  ['strata','Strata Bikes','Girona','Cycling & equipment','Cycling','Performance']
-];
+] as const;
 export function seed(db:DB){
  if(one(db,'SELECT id FROM users LIMIT 1')){seedDemoIndex(db);markSeededDemoReports(db);return false;}
  transaction(db,()=>{
@@ -27,7 +28,7 @@ export function seed(db:DB){
    bio:`I’m ${name}, an endurance athlete based in ${city}. My season combines ${sport.toLowerCase()} racing with consistent training and time with my local community. I share practical preparation, honest equipment feedback and the stories behind race day. I’m looking for thoughtful partnerships that fit my sports, values and calendar. This is a fully synthetic demonstration profile.`,
    contact:`${slug}@vtx.test`,socials:[{network:'Instagram',handle:`@${slug}.endurance`,url:'https://example.com/instagram',followers:12500+i*3100,engagement:4.1+i*.2},{network:'Strava',handle:name,url:'https://example.com/strava',followers:800+i*170,engagement:0}],
    audience:`Declared demo audience: ${60+i}% Spain, ages 25–44; endurance and outdoor interests.`,training:`Declared demo data: ${7+i} hours/week, 5 training days, ${40+i*5} km/week. No device connected.`,
-   competitions:[{year:2026,name:`${city} endurance challenge`,result:`${i+2}th in category`,url:'https://example.com/results'},{year:2025,name:'Mediterranean endurance series',result:'Finisher · personal best',url:'https://example.com/results'}],
+   competitions:[{sport,year:2026,name:`${city} endurance challenge`,result:(['2nd','3rd'][i]??(i+2)+'th')+' in category',url:'https://example.com/results'},{sport:second,year:2025,name:'Mediterranean endurance series',result:'Finisher · personal best',url:'https://example.com/results'}],
    experience:[{name:'Local Endurance Collective',role:'Community ambassador',period:'2025 – 2026',description:'Synthetic collaboration: community training sessions, product feedback and six race-day stories.'}],level:i%3===0?'Pro':i%3===1?'Semi-pro':'Amateur'};
   run(db,'INSERT INTO users(id,email,password_hash,role,name,profile) VALUES (?,?,?,?,?,?)',`athlete-${slug}`,`${slug}@vtx.test`,hash,'athlete',name,JSON.stringify(p));
  });
@@ -37,10 +38,10 @@ export function seed(db:DB){
    contact:`${slug}@vtx.test`,sector,teamSize:`${12+i*8} people`,level:'',audience:'Endurance athletes and outdoor communities in Spain and Portugal.',training:'',socials:[{network:'Instagram',handle:`@${slug}.sport`,url:'https://example.com/brand',followers:35000+i*8500,engagement:3.2}],
    experience:[{name:'Endurance community programme',role:'Brand partner',period:'2025 – 2026',description:'Synthetic programme supporting local clubs, product testing and inclusive race participation.'}]};
   run(db,'INSERT INTO users(id,email,password_hash,role,name,profile) VALUES (?,?,?,?,?,?)',`brand-${slug}`,`${slug}@vtx.test`,hash,'brand',name,JSON.stringify(p));
-  for(let j=0;j<2;j++)run(db,`INSERT INTO offers(id,brand_id,title,description,sport,region,values_json,type,compensation_json,budget,deadline,start_date,end_date,deliverables,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-   `offer-${slug}-${j}`,`brand-${slug}`,j?`${name} product field test`:`${name} · 2027 ambassador team`,
-   j?'Test our next collection in real training conditions. Share thoughtful, honest feedback and create useful content for your community. Product and expenses are included in the stated collaboration value.':'Join a season-long partnership built around your race calendar. We are looking for athletes with a clear voice, consistent training and a commitment to their community. Together we will agree content, race appearances and equipment support.',
-   sport,i===2?'Anywhere':'Spain',JSON.stringify(['Sustainability',value]),j?'Content':'Ambassador',JSON.stringify(j?['Product Included','Covered Expenses']:[]),j?1200+i*300:8000+i*1500,'2027-06-01','2027-07-01','2027-12-31',j?'One training review with a public evidence link\nOne detailed product feedback report':'Two Instagram posts per month\nOne race-day story\nEnd-of-season report','published');
+  demoOffers[slug].forEach((offer,j)=>run(db,`INSERT INTO offers(id,brand_id,title,description,sport,region,values_json,type,compensation_json,budget,deadline,start_date,end_date,deliverables,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+   'offer-'+slug+'-'+j,'brand-'+slug,offer.title,offer.description,offer.sport,offer.region,JSON.stringify(offer.values),offer.type,
+   JSON.stringify(offer.compensation),offer.budget,offer.deadline,'2027-07-01','2027-12-31',offer.deliverables,offer.status));
+
  });
  // Different real database states, all explicitly synthetic. Acceptance still happens through the API for new deals.
  const examples=[['lucia','vertice',0,'negotiating'],['lucia','fuelix',1,'accepted'],['marta','aqualis',0,'shortlisted'],['iker','vertice',0,'reviewing'],['sofia','nordpeak',0,'submitted'],['carla','strata',0,'accepted'],['javi','fuelix',0,'submitted'],['diego','fuelix',1,'rejected']] as const;

@@ -4,7 +4,14 @@ import {one,run,transaction,type DB} from './db.ts';
 const fixtures=[
  {slug:'lucia',score:84,training:90,competition:82,social:74,trainingNote:'Example: consistent triathlon and trail preparation.',competitionNote:'Example: category placing and a personal-best finish.',socialNote:'Example: an engaged endurance audience with a smaller reach.'},
  {slug:'marta',score:77,training:81,competition:88,social:60,trainingNote:'Example: structured swim and triathlon training.',competitionNote:'Example: strong competition record relative to training and audience.',socialNote:'Example: developing social presence; lower audience score.'},
- {slug:'iker',score:80,training:76,competition:72,social:93,trainingNote:'Example: regular trail preparation with room for consistency.',competitionNote:'Example: developing trail and ultra competition record.',socialNote:'Example: strong outdoor community and content presence.'}
+ {slug:'iker',score:80,training:76,competition:72,social:93,trainingNote:'Example: regular trail preparation with room for consistency.',competitionNote:'Example: developing trail and ultra competition record.',socialNote:'Example: strong outdoor community and content presence.'},
+ {slug:'sofia',score:83,training:88,competition:90,social:66,trainingNote:'Example: regular long climbs and sustained mountain sessions.',competitionNote:'Example: strong ultra-distance finishes.',socialNote:'Example: niche mountain audience.'},
+ {slug:'diego',score:68,training:72,competition:69,social:62,trainingNote:'Example: improving road-mileage consistency.',competitionNote:'Example: developing race record across road and triathlon.',socialNote:'Example: modest community reach.'},
+ {slug:'nerea',score:75,training:78,competition:67,social:85,trainingNote:'Example: consistent climbing practice and trail cross-training.',competitionNote:'Example: fewer recorded competitive starts.',socialNote:'Example: active climbing community.'},
+ {slug:'carla',score:87,training:92,competition:86,social:78,trainingNote:'Example: structured cycling volume and regular recovery.',competitionNote:'Example: strong results across a regional calendar.',socialNote:'Example: established cycling audience.'},
+ {slug:'alex',score:71,training:79,competition:65,social:70,trainingNote:'Example: consistent road sessions with cycling cross-training.',competitionNote:'Example: developing competition record.',socialNote:'Example: steady engagement around local events.'},
+ {slug:'elena',score:81,training:86,competition:91,social:59,trainingNote:'Example: structured pool and open-water blocks.',competitionNote:'Example: strong swimming results.',socialNote:'Example: limited posting cadence.'},
+ {slug:'javi',score:76,training:84,competition:77,social:69,trainingNote:'Example: regular trail mileage with longer weekend sessions.',competitionNote:'Example: consistent regional trail finishes.',socialNote:'Example: growing endurance audience.'}
 ];
 export function seedDemoIndex(db:DB){
  if(!one(db,"SELECT name FROM sqlite_master WHERE type='table' AND name='demo_index_evaluations'"))return 0;

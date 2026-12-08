@@ -78,12 +78,13 @@ export function createApp(db:DB,options:{origin?:string;secureCookie?:boolean}={
   const key=req.ip||'local'; const now=Date.now(); let attempt=attempts.get(key);
   if(!attempt||attempt.until<now){attempt={count:0,until:now+15*60*1000};attempts.set(key,attempt);}
   check(attempt.count<20,429,'Too many sign-in attempts. Try again in 15 minutes.'); attempt.count++;
-  const data=z.object({email:z.email().max(254),password:z.string().min(1).max(200)}).parse(req.body);
+  const data=z.object({email:z.email().max(254),password:z.string().min(1).max(200),role:z.enum(['athlete','brand']).optional()}).parse(req.body);
   const user=one(db,'SELECT * FROM users WHERE email=?',data.email.toLowerCase());
   // Use a real stored hash even on unknown accounts to avoid a fast missing-user path.
   const fallback=one(db,'SELECT password_hash FROM users LIMIT 1');
   const valid=(user||fallback)&&verifyPassword(data.password,(user||fallback)!.password_hash);
   check(user&&valid,401,'Email or password is incorrect.');
+  check(!data.role||user.role===data.role,403,'This account belongs to a different role. Choose its account type and try again.');
   attempts.delete(key);
   issueSession(req,res,user);
  });
@@ -391,7 +392,7 @@ export function createApp(db:DB,options:{origin?:string;secureCookie?:boolean}={
    }catch(error){next(error);}
   });
  });
- route('post','/api/deliverables/:id/submissions/:submissionId/review',(req,res)=>{
+ function reviewDelivery(req:AuthRequest,res:Response){
   role(req,'brand');
   const review=z.object({status:z.enum(['approved','changes_requested']),note:z.string().trim().max(2000).default('')}).parse(req.body);
   check(review.status!=='changes_requested'||review.note,422,'Note: Explain what the athlete should change.');
@@ -399,13 +400,16 @@ export function createApp(db:DB,options:{origin?:string;secureCookie?:boolean}={
    const {d,s}=delivery(req);
    check(s.brand_id===req.user.id,403,'Only the managing brand can review evidence.');
    const latest=one(db,'SELECT id,review_status FROM deliverable_submissions WHERE deliverable_id=? ORDER BY rowid DESC LIMIT 1',d.id);
-   check(s.status==='active'&&d.status==='submitted'&&latest?.id===req.params.submissionId&&latest.review_status===null,409,'This submission is no longer awaiting review. Refresh to see the latest attempt.');
+   const reviewable=latest?latest.id===req.params.submissionId&&latest.review_status===null:!req.params.submissionId&&!!d.evidence_url;
+   check(s.status==='active'&&d.status==='submitted'&&reviewable,409,'This submission is no longer awaiting review. Refresh to see the latest attempt.');
    const now=new Date().toISOString();
-   run(db,'UPDATE deliverable_submissions SET review_status=?,review_note=?,reviewer_id=?,reviewed_at=? WHERE id=?',review.status,review.note,req.user.id,now,latest.id);
+   if(latest)run(db,'UPDATE deliverable_submissions SET review_status=?,review_note=?,reviewer_id=?,reviewed_at=? WHERE id=?',review.status,review.note,req.user.id,now,latest.id);
    run(db,'UPDATE deliverables SET status=?,review_note=?,updated_at=? WHERE id=?',review.status,review.note,now,d.id);
   });
   res.json({ok:true});
- });
+ }
+ route('post','/api/deliverables/:id/submissions/:submissionId/review',reviewDelivery);
+ route('post','/api/deliverables/:id/review',reviewDelivery);
  route('get','/api/deliverables/:id/submissions/:submissionId/download',(req,res)=>{
   const {d}=delivery(req);
   const file=one(db,'SELECT filename,content_type,document FROM deliverable_submissions WHERE id=? AND deliverable_id=? AND document IS NOT NULL',String(req.params.submissionId),d.id);

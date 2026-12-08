@@ -22,7 +22,7 @@ The canonical Applications → Lucía → Season partners link itself did not re
 | Marta Soler | 77 | 81 | 88 | 60 |
 | Iker Soto | 80 | 76 | 72 | 93 |
 
-These are curated fixture values, with an independently assigned overall score. No formula combines the dimensions; none is represented as official or verified. The API only exposes these evaluations for the three exact synthetic IDs with their reserved `@vtx.test` emails and athlete role. The table is separate from editable profiles. Other identities remain Pending evaluation. Existing evaluation records are not overwritten on repeated fixture preparation.
+These are curated fixture values, with an independently assigned overall score. No formula combines the dimensions; none is represented as official or verified. The API only exposes these evaluations for the ten exact seeded athlete IDs with their reserved `@vtx.test` emails and athlete role. The table is separate from editable profiles. Other identities remain Pending evaluation. Existing evaluation records are not overwritten on repeated fixture preparation.
 
 The same evaluation object is used in the Athletes list, public profile and application detail. Labels and the How the VTX Index works explanation are shared. Sport and location fit reasons reuse the existing compatibility criteria and weights, with concrete athlete and offer values; no generative AI service is involved. Offer fit remains a separate percentage.
 

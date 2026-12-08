@@ -24,13 +24,15 @@ test('shared VTX Index labels use the correct metric and keep offer fit separate
  }finally{db.close();}
 });
 
-test('only three explicitly synthetic identities receive curated scores; other users stay pending',()=>{
+test('all seeded athletes receive varied example scores; other identities stay pending',()=>{
  const db=openDatabase(':memory:');
  try{
   seed(db);assert.equal(seedDemoIndex(db),0);
   const evaluations=['lucia','marta','iker'].map(slug=>demoIndex(db,`athlete-${slug}`)!);
   assert.deepEqual(evaluations.map(e=>e.score),[84,77,80]);assert.equal(new Set(evaluations.map(e=>JSON.stringify(e.dimensions))).size,3);
-  assert.equal(demoIndex(db,'athlete-sofia'),undefined);
+  const remaining=['sofia','diego','nerea','carla','alex','elena','javi'];
+  for(const slug of remaining)assert.ok(demoIndex(db,'athlete-'+slug));
+  assert.equal(demoIndex(db,'athlete-unlisted'),undefined);
   const profile=JSON.parse(one(db,"SELECT profile FROM users WHERE id='athlete-lucia'")!.profile);
   const html=renderToStaticMarkup(createElement(VtxIndex,{profile,evaluation:evaluations[0]}));
   assert.match(html,/84\/100/);assert.match(html,/TPI.*90\/100/);assert.match(html,/API.*82\/100/);assert.match(html,/SPI.*74\/100/);assert.match(html,/Synthetic example/);assert.match(html,/not.*official VTX formula/);

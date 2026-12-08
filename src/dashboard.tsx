@@ -1,36 +1,54 @@
 import {canSubmitDeliverable,type DeliveryTask} from './delivery';
+import {deliverablePath} from './routes';
 import {SubmitDelivery} from './submissions';
 import {IndexGauge} from './index-gauge';
 import {Link} from 'react-router-dom';
 import {useState} from 'react';
-import {Plus,MessageCircle} from 'lucide-react';
 import {hasOfferFitData,compareOfferFit} from './domain';
 import {useWorkspace} from './App';
-import {Badge,DeliverableBadge,Empty,Fold,Header,Monogram,OfferFitBadge,Score,day,money} from './ui';
+import {Badge,DeliverableBadge,Empty,Fold,Monogram,OfferFitBadge,day,money} from './ui';
 
 export function Dashboard(){
  const {user,dashboard,applications,deals,offers}=useWorkspace();
  const brand=user.role==='brand',fitReady=hasOfferFitData(user.profile);
  const awaiting=applications.filter(a=>brand?['submitted','shortlisted','proposed','negotiating'].includes(a.status):false);
- const tasks=deals.filter(s=>s.status==="active").flatMap(s=>s.deliverables
-  .filter((d:any)=>d.status!=='approved')
+ const deliveries=deals.filter(s=>s.status==="active").flatMap(s=>s.deliverables
   .map((d:any)=>({...d,partner:brand?s.athlete_name:s.brand_name,sid:s.id})))
   .sort((a,b)=>a.due.localeCompare(b.due));
- const next=tasks.find(t=>brand?t.status==="submitted":["pending","changes_requested"].includes(t.status));
+ const tasks=deliveries.filter(task=>brand?task.status==='submitted':canSubmitDeliverable(task.status));
+ const waiting=deliveries.filter(task=>brand?canSubmitDeliverable(task.status):task.status==='submitted');
+ const next=tasks[0];
+ const nextApplication=awaiting.find(application=>application.status==='submitted');
+ const needsProfile=!brand&&(user.onboarding?.complete===false||!fitReady);
  const unread=applications.reduce((n,a)=>n+a.unread,0);
  const recommendations=[...offers].filter(o=>o.status==='published'&&o.deadline>=new Date().toISOString().slice(0,10)&&!o.myApplicationId&&(!user.athleteDetails?.paidOnly||o.compensation.some(value=>value==='Fixed Pay'||value==='Commission')))
   .sort((a,b)=>compareOfferFit(a.match,b.match)).slice(0,3);
  const conversations=applications.filter(a=>a.last_message).slice(0,3);
- const taskCount=awaiting.length+tasks.length;
  const [showAll,setShowAll]=useState(false);
  const [submission,setSubmission]=useState<DeliveryTask|null>(null);
- const visibleApplications=showAll?awaiting:awaiting.slice(0,3);
- const visibleTasks=showAll?tasks:tasks.slice(0,Math.max(0,3-visibleApplications.length));
+ const visibleTasks=showAll?tasks:tasks.slice(0,3);
+
+ const deliveryRow=(task:DeliveryTask&{sid:string;partner:string},actionable=false)=><div className="delivery-work-row" key={task.id}>
+  <Link className="work-item" to={deliverablePath(task.sid,task.id)}>
+   <div className="grow"><strong>{task.title}</strong><p>{task.partner} · Due {day(task.due)}</p></div>
+   <DeliverableBadge status={task.status} due={task.due}/>
+  </Link>
+  {actionable&&!brand&&<button className="button" type="button" onClick={()=>setSubmission(task)}>Submit deliverable</button>}
+ </div>;
 
  return <div className="page dashboard-page">
-  <section className="home-greeting"><div><time className="home-date">{new Intl.DateTimeFormat("en-GB",{dateStyle:"full"}).format(new Date())}</time><h1>{brand?"Workspace":"Today"}</h1><p className="home-welcome">{`Hi, ${user.name.split(" ")[0]}`}</p><p>{taskCount?`${taskCount} ${taskCount===1?'item needs':'items need'} your attention.`:'You are up to date.'}</p>{!brand&&<div className="home-next-step">{!fitReady&&<p>Add your sports and location to see which opportunities fit you.</p>}<div className="actions"><Link className="button primary" to={fitReady?'/offers?sort=fit':user.onboarding?.complete===false?'/onboarding':'/profile'}>{fitReady?'Explore opportunities':'Complete your profile'}</Link>{fitReady&&user.onboarding?.complete===false&&<Link className="home-explore-link" to="/onboarding">Continue profile setup</Link>}{!fitReady&&<Link className="home-explore-link" to="/offers?sort=fit">Explore opportunities</Link>}</div></div>}</div>{!brand?<IndexGauge userId={user.id} evaluation={user.index}/>:<span className="greeting-emblem" aria-hidden="true">VTX</span>}</section>
+  <section className="home-greeting"><div><time className="home-date">{new Intl.DateTimeFormat("en-GB",{dateStyle:"full"}).format(new Date())}</time><h1>{brand?"Workspace":"Today"}</h1><p className="home-welcome">{`Hi, ${user.name.split(" ")[0]}`}</p>{brand&&!next&&!nextApplication&&<p>No deliverable reviews waiting.</p>}
+   {!brand&&<div className="home-next-step">{needsProfile?<><p>{fitReady?'Your profile setup is still in progress.':'Add your sports and location to see which opportunities fit you.'}</p>
+    <div className="actions"><Link className="button primary" to={user.onboarding?.complete===false?'/onboarding':'/profile'}>{fitReady?'Continue profile setup':'Complete your profile'}</Link>
+    <Link className="home-explore-link" to="/offers?sort=fit">Explore opportunities</Link></div></>:next?<><p>You have {tasks.length===1?'a deliverable':tasks.length+' deliverables'} to submit.</p><Link className="home-explore-link" to="/offers?sort=fit">Explore opportunities</Link></>:<>
+    <p>{waiting.length?'Your submitted evidence is with the brand.':'No deliverables need your action.'}</p>
+    <Link className="button primary" to="/offers?sort=fit">Explore opportunities</Link>
+   </>}</div>}</div>{!brand?<IndexGauge userId={user.id} evaluation={user.index}/>:<span className="greeting-emblem" aria-hidden="true">VTX</span>}</section>
 
-  {next&&<section className="next-delivery"><div><p>{brand?"Ready for review":"Next deliverable"}</p><h2>{next.title}</h2><p>{next.partner} · Due {day(next.due)}</p></div>{brand?<Link className="button" to={`/sponsorships?deal=${encodeURIComponent(next.sid)}`}>Review deliverable</Link>:<button className="button" type="button" onClick={()=>setSubmission(next)}>Submit deliverable</button>}</section>}
+  {next&&(brand||!needsProfile)&&<section className="next-delivery"><div><p>{brand?"Ready for review":"Next deliverable"}</p><h2>{next.title}</h2><p>{next.partner} · Due {day(next.due)}</p></div>{brand?<Link className="button" to={deliverablePath(next.sid,next.id)}>Review deliverable</Link>:<button className="button" type="button" onClick={()=>setSubmission(next)}>Submit deliverable</button>}</section>}
+
+
+  {brand&&!next&&nextApplication&&<section className="next-delivery"><div><p>New application</p><h2>{nextApplication.athlete_name}</h2><p>{nextApplication.offer_title}</p></div><Link className="button" to={'/applications/'+nextApplication.id}>Review application</Link></section>}
 
   <div className="overview-ledger" aria-label="Workspace summary">
    <Link to="/applications"><span>{brand?'Applications received':'Applications'}</span><strong>{applications.length}</strong></Link>
@@ -40,21 +58,25 @@ export function Dashboard(){
 
   <div className="working-layout">
    <div className="working-main">
-    <section className="work-section">
-     <div className="work-heading"><h2>{brand?'To review':'Deliverables'}</h2><span>{taskCount} {taskCount===1?'item':'items'}</span></div>
-     {visibleApplications.map(a=><Link className="work-item" to={`/applications/${a.id}`} key={a.id}>
-      <Monogram name={brand?a.athlete_name:a.brand_name} round={brand}/>
-      <div className="grow"><strong>{brand?`${a.athlete_name} applied`:`Selection update from ${a.brand_name}`}</strong><p>{a.offer_title}</p></div>
-      <span className="row-action">{brand?'Review application':'View application'}</span>
-     </Link>)}
-     {visibleTasks.map(t=><div className="delivery-work-row" key={t.id}><Link className="work-item" to={`/sponsorships?deal=${t.sid}`}>
-      <span className="date-tile">{new Date(t.due+'T12:00').toLocaleDateString('en-GB',{month:'short'})}<b>{new Date(t.due+'T12:00').getDate()}</b></span>
-      <div className="grow"><strong>{t.title}</strong><p>{t.partner} · {day(t.due)}</p></div>
-      <DeliverableBadge status={t.status} due={t.due}/>
-     </Link>{!brand&&canSubmitDeliverable(t.status)&&<button className="button" type="button" onClick={()=>setSubmission(t)}>Submit deliverable</button>}</div>)}
-     {taskCount>3&&<button className="text-link show-all" aria-expanded={showAll} onClick={()=>setShowAll(!showAll)}>{showAll?'Show less':`Show all ${taskCount} items`}</button>}
-     {!taskCount&&<Empty title="Nothing waiting on you"/>}
+    <section className="work-section" aria-label={brand?'Needs your review':'Needs your action'}>
+     <div className="work-heading"><h2>{brand?'Needs your review':'Needs your action'}</h2><span>{tasks.length} {tasks.length===1?'deliverable':'deliverables'}</span></div>
+     {visibleTasks.map(task=>deliveryRow(task,true))}
+     {tasks.length>3&&<button className="text-link show-all" aria-expanded={showAll} onClick={()=>setShowAll(!showAll)}>{showAll?'Show less':'Show all '+tasks.length+' deliverables'}</button>}
+     {!tasks.length&&<Empty title={brand?'No deliverables to review':needsProfile?'Finish your profile to get started':'No deliverables to submit'}/>}
     </section>
+
+    {waiting.length>0&&<section className="work-section" aria-label={brand?'Waiting for athlete':'Waiting for brand'}>
+     <div className="work-heading"><h2>{brand?'Waiting for athlete':'Waiting for brand'}</h2><span>{waiting.length} {waiting.length===1?'deliverable':'deliverables'}</span></div>
+     {waiting.map(task=>deliveryRow(task))}
+    </section>}
+
+    {brand&&awaiting.length>0&&<section className="work-section"><Fold title="Applications">
+     {awaiting.map(application=><Link className="work-item" to={'/applications/'+application.id} key={application.id}>
+      <Monogram name={application.athlete_name} round/>
+      <div className="grow"><strong>{application.athlete_name}</strong><p>{application.offer_title}</p></div>
+      <Badge status={application.status}/>
+     </Link>)}
+    </Fold></section>}
 
     <section className="work-section"><Fold title="Recent conversations">
      {conversations.map(a=><Link className="work-item conversation-preview" to={`/messages?application=${a.id}`} key={a.id}>

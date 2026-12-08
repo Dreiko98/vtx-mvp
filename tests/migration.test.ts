@@ -34,7 +34,7 @@ test('tracking migration preserves a populated legacy database and backfills agr
   db.exec("CREATE TABLE schema_migrations(name TEXT PRIMARY KEY,applied_at TEXT); INSERT INTO schema_migrations VALUES ('001_initial.sql','2026-11-01')");
   db.exec("ALTER TABLE offers ADD COLUMN compensation_json TEXT NOT NULL DEFAULT '[]'");
   seed(db);enrich(db,new Date('2026-11-30T12:00:00Z'));
-  db.exec("UPDATE offers SET type='Product' WHERE id='offer-vertice-1'; UPDATE offers SET type='Event' WHERE id='demo-v2-offer-vertice-completed'; UPDATE offers SET type='Sponsorship' WHERE id='offer-aqualis-0'; ALTER TABLE offers DROP COLUMN compensation_json;");
+  db.exec("UPDATE offers SET type='Product', description='Product and expenses are included in the stated collaboration value.' WHERE id='offer-vertice-1'; UPDATE offers SET type='Event' WHERE id='demo-v2-offer-vertice-completed'; UPDATE offers SET type='Sponsorship' WHERE id='offer-aqualis-0'; ALTER TABLE offers DROP COLUMN compensation_json;");
   const offerIds=all(db,'SELECT id FROM offers ORDER BY id');
   const before=all(db,'SELECT s.id,p.value,p.terms,p.start_date,p.end_date FROM sponsorships s JOIN proposals p ON p.id=s.proposal_id');
   const users=all(db,'SELECT * FROM users ORDER BY id');
