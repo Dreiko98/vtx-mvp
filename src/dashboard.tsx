@@ -7,8 +7,13 @@ import {useState} from 'react';
 import {hasOfferFitData,compareOfferFit} from './domain';
 import {useWorkspace} from './App';
 import {Badge,DeliverableBadge,Empty,Fold,Monogram,OfferFitBadge,day,money} from './ui';
+import {AthleteHome} from './athlete-home';
 
 export function Dashboard(){
+ const {user}=useWorkspace();
+ return user.role==='athlete'?<AthleteHome/>:<WorkspaceDashboard/>;
+}
+function WorkspaceDashboard(){
  const {user,dashboard,applications,deals,offers}=useWorkspace();
  const brand=user.role==='brand',fitReady=hasOfferFitData(user.profile);
  const awaiting=applications.filter(a=>brand?['submitted','shortlisted','proposed','negotiating'].includes(a.status):false);

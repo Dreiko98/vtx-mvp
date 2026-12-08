@@ -55,6 +55,31 @@ test('desktop and mobile interaction paths preserve orientation, mutations and p
  async function select(selector:string,value:string){const el=document.querySelector<HTMLSelectElement>(selector)!;assert.ok(el);await act(async()=>{Object.getOwnPropertyDescriptor(w.HTMLSelectElement.prototype,'value')!.set!.call(el,value);el.dispatchEvent(new w.Event('change',{bubbles:true}));await new Promise(r=>setTimeout(r,25));});}
  try{
   await login('lucia');
+  for(const mobile of [false,true])await t.test(`${mobile?'mobile':'desktop'}: visual Home shows live counts and opens the exact next deliverable`,async()=>{
+   narrow=mobile;await render('/home');
+   const {deals,applications}=await data();
+   const active=deals.filter((deal:any)=>deal.status==='active');
+   const tasks=active.flatMap((deal:any)=>deal.deliverables.filter((task:any)=>['pending','changes_requested'].includes(task.status)).map((task:any)=>({...task,sid:deal.id}))).sort((a:any,b:any)=>a.due.localeCompare(b.due));
+   assert.deepEqual(Array.from(document.querySelectorAll('.glance-stats strong'),node=>Number(node.textContent)),[active.length,applications.length,applications.reduce((sum:number,a:any)=>sum+a.unread,0)]);
+   assert.equal(document.querySelectorAll('.athlete-home details').length,0);
+   assert.equal(document.querySelectorAll('.glance-task').length,Math.min(3,tasks.length));
+   assert.match(document.querySelector('.glance-focus h2')!.textContent!,new RegExp(tasks[0].title));
+   await click(button('Submit deliverable'));assert.equal(document.querySelector('.modal .delivery-context h3')!.textContent,tasks[0].title);
+   await click(document.querySelector<HTMLButtonElement>('.modal [aria-label="Close dialog"]')!);
+   await click(document.querySelector<HTMLAnchorElement>('.glance-task')!);
+   assert.equal(location,'/sponsorships?deal='+tasks[0].sid+'&deliverable='+tasks[0].id);
+   assert.ok(document.querySelector(`[data-deliverable-id="${tasks[0].id}"]`));
+  });
+  await t.test('visual Home handles a new athlete without partnerships or evaluation',async()=>{
+   run(db,`INSERT INTO users(id,email,password_hash,role,name,profile,created_at) SELECT 'athlete-glance','glance@vtx.test',password_hash,role,'New athlete',profile,created_at FROM users WHERE id='athlete-lucia'`);
+   await login('glance');await render('/home');
+   assert.match(document.querySelector('.glance-index')!.textContent!,/Pending evaluation/);
+   assert.match(document.querySelector('.glance-clear')!.textContent!,/All caught up/);
+   assert.equal(document.querySelector('.glance-empty')!.getAttribute('href'),'/offers?sort=fit');
+   assert.equal(document.querySelector('.glance-focus a.button.primary')!.textContent,'Explore opportunities');
+   assert.doesNotMatch(document.querySelector('.athlete-home')!.textContent!,/NaN|Infinity|0\/0/);
+   await login('lucia');
+  });
   await t.test('brand discovery applies, combines and clears offer filters',async()=>{
    run(db,"UPDATE offers SET compensation_json=? WHERE id='offer-vertice-0'",JSON.stringify(['Product Included','Commission']));
    run(db,"UPDATE offers SET compensation_json=? WHERE id='offer-vertice-1'",JSON.stringify(['Fixed Pay']));
@@ -74,7 +99,7 @@ test('desktop and mobile interaction paths preserve orientation, mutations and p
   await t.test('mobile Home to Best match cards, concrete fit reasons, filters back and Apply',async()=>{
    narrow=true;await render('/home');
    assert.deepEqual(Array.from(document.querySelectorAll('nav a')).slice(0,5).map(a=>a.textContent),['Home','Profile','Opportunities','Applications','Sponsorships']);
-   const explore=document.querySelector<HTMLAnchorElement>('.home-next-step a[href="/offers?sort=fit"]')!;assert.equal(explore.textContent,'Explore opportunities');await click(explore);assert.equal(location,'/offers?sort=fit');
+   const explore=document.querySelector<HTMLAnchorElement>('.glance-opportunities header a[href="/offers?sort=fit"]')!;assert.equal(explore.textContent?.trim(),'Explore opportunities');await click(explore);assert.equal(location,'/offers?sort=fit');
    await input('[aria-label="Search opportunities"]','Home Trail');
    await select('[aria-label="Sport"]','Trail running');
    await select('[aria-label="Collaboration type"]','Ambassador');

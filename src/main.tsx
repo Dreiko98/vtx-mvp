@@ -10,4 +10,5 @@ import './profile-story.css';
 import './theme.css';
 import './deal-design.css';
 import './athlete-onboarding.css';
+import './athlete-home.css';
 createRoot(document.getElementById('root')!).render(<React.StrictMode><BrowserRouter><App/></BrowserRouter></React.StrictMode>);
