@@ -25,9 +25,13 @@ test('desktop and mobile interaction paths preserve orientation, mutations and p
  for(const [key,value] of Object.entries({window:w,document:w.document,navigator:w.navigator,HTMLElement:w.HTMLElement,HTMLInputElement:w.HTMLInputElement,HTMLTextAreaElement:w.HTMLTextAreaElement,sessionStorage:w.sessionStorage,localStorage:w.localStorage,IS_REACT_ACT_ENVIRONMENT:true}))Object.defineProperty(globalThis,key,{value,writable:true,configurable:true});
  const {createRoot}=await import('react-dom/client');
  const db=openDatabase(':memory:');seed(db);enrich(db);
- run(db,`INSERT INTO offers SELECT 'ux-opportunity',brand_id,'UX Trail Team',description,sport,region,values_json,type,budget,'2099-06-01','2099-07-01','2099-12-31',deliverables,'published',created_at FROM offers WHERE brand_id='brand-vertice' LIMIT 1`);
- run(db,`INSERT INTO offers SELECT 'ux-home',brand_id,'Home Trail Team',description,sport,region,values_json,type,budget,deadline,start_date,end_date,deliverables,status,created_at FROM offers WHERE id='ux-opportunity'`);
- const origin='http://127.0.0.1:3000',server=createApp(db,{origin}).listen(0,'127.0.0.1');await new Promise<void>(r=>server.once('listening',r));
+ run(db,`INSERT INTO offers(id,brand_id,title,description,sport,region,values_json,type,budget,deadline,start_date,end_date,deliverables,status,created_at) SELECT 'ux-opportunity',brand_id,'UX Trail Team',description,sport,region,values_json,type,budget,'2099-06-01','2099-07-01','2099-12-31',deliverables,'published',created_at FROM offers WHERE brand_id='brand-vertice' LIMIT 1`);
+ run(db,`INSERT INTO offers(id,brand_id,title,description,sport,region,values_json,type,budget,deadline,start_date,end_date,deliverables,status,created_at) SELECT 'ux-home',brand_id,'Home Trail Team',description,sport,region,values_json,type,budget,deadline,start_date,end_date,deliverables,status,created_at FROM offers WHERE id='ux-opportunity'`);
+ const origin='http://127.0.0.1:3000';
+ const previousSynthetic=process.env.INSTAGRAM_SYNTHETIC;process.env.INSTAGRAM_SYNTHETIC='true';
+ const server=createApp(db,{origin}).listen(0,'127.0.0.1');
+ if(previousSynthetic===undefined)delete process.env.INSTAGRAM_SYNTHETIC;else process.env.INSTAGRAM_SYNTHETIC=previousSynthetic;
+ await new Promise<void>(r=>server.once('listening',r));
  const base=`http://127.0.0.1:${(server.address() as {port:number}).port}`,nativeFetch=globalThis.fetch;let cookie='',user:any;
  globalThis.fetch=async(input:any,init:any={})=>{
   const headers=new Headers(init.headers);headers.set('origin',origin);if(cookie)headers.set('cookie',cookie);
@@ -47,10 +51,26 @@ test('desktop and mobile interaction paths preserve orientation, mutations and p
  function button(text:string){const buttons=Array.from(document.querySelectorAll<HTMLButtonElement>('button'));const el=buttons.find(b=>b.textContent?.trim()===text)||buttons.find(b=>b.textContent?.includes(text));assert.ok(el,`Missing button ${text}`);return el;}
  async function click(el:HTMLElement){await act(async()=>{el.click();await new Promise(r=>setTimeout(r,25));});}
  async function input(selector:string,value:string){const el=document.querySelector(selector) as HTMLInputElement;assert.ok(el);const prototype=el.tagName==='TEXTAREA'?w.HTMLTextAreaElement.prototype:w.HTMLInputElement.prototype;await act(async()=>{Object.getOwnPropertyDescriptor(prototype,'value')!.set!.call(el,value);el.dispatchEvent(new w.Event('input',{bubbles:true}));});}
- async function waitFor(selector:string){for(let i=0;i<100;i++){if(document.querySelector(selector))return;await act(async()=>{await new Promise(r=>setTimeout(r,10));});}assert.fail('Timed out waiting for '+selector);}
+ async function waitFor(selector:string,attempts=100){for(let i=0;i<attempts;i++){if(document.querySelector(selector))return;await act(async()=>{await new Promise(r=>setTimeout(r,10));});}assert.fail('Timed out waiting for '+selector);}
  async function select(selector:string,value:string){const el=document.querySelector<HTMLSelectElement>(selector)!;assert.ok(el);await act(async()=>{Object.getOwnPropertyDescriptor(w.HTMLSelectElement.prototype,'value')!.set!.call(el,value);el.dispatchEvent(new w.Event('change',{bubbles:true}));await new Promise(r=>setTimeout(r,25));});}
  try{
   await login('lucia');
+  await t.test('brand discovery applies, combines and clears offer filters',async()=>{
+   run(db,"UPDATE offers SET compensation_json=? WHERE id='offer-vertice-0'",JSON.stringify(['Product Included','Commission']));
+   run(db,"UPDATE offers SET compensation_json=? WHERE id='offer-vertice-1'",JSON.stringify(['Fixed Pay']));
+   await render('/discover?q=Vert');
+   await click(button('Brand Ambassador'));
+   assert.ok(document.querySelector('[data-item-id="brand-vertice"]'));
+   await click(button('Fixed Pay'));
+   assert.equal(document.querySelector('[data-item-id="brand-vertice"]'),null);
+   await click(button('Brand Ambassador'));
+   assert.ok(document.querySelector('[data-item-id="brand-vertice"]'));
+   await click(button('Clear filters'));
+   assert.equal(location,'/discover?q=Vert');
+   await render('/offers?offer=offer-vertice-0');
+   const tags=Array.from(document.querySelectorAll('.opportunity-detail .tags span'),el=>el.textContent);
+   assert.deepEqual(tags.slice(0,3),['Brand Ambassador','Product Included','Commission']);
+  });
   await t.test('mobile Home to Best match cards, concrete fit reasons, filters back and Apply',async()=>{
    narrow=true;await render('/home');
    assert.deepEqual(Array.from(document.querySelectorAll('nav a')).slice(0,5).map(a=>a.textContent),['Home','Profile','Opportunities','Applications','Sponsorships']);
@@ -178,12 +198,66 @@ test('desktop and mobile interaction paths preserve orientation, mutations and p
    narrow=true;await act(async()=>root!.render(h(MemoryRouter,{initialEntries:['/register?role=athlete']},h(App))));await waitFor('.entry-form input[autocomplete="name"]');
    await input('.entry-form input[autocomplete="name"]','Signup flow athlete');await input('.entry-form input[type="email"]','signup-flow@example.com');await input('.entry-form input[type="password"]','ValidPassword123!');
    await act(async()=>{document.querySelector('.entry-form form')!.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await new Promise(r=>setTimeout(r,80));});await waitFor('.onboarding-page');
-   await click(button('Trail running'));await input('[aria-label="Setup country"]','Spain');
    async function submitSetup(){await act(async()=>{document.querySelector('.onboarding-page form')!.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await new Promise(r=>setTimeout(r,80));});}
-   await submitSetup();await click(button('Community'));await click(button('Ambassador'));await click(button('Vegan'));await click(button('Save & exit'));await waitFor('.home-next-step');
+   assert.equal(document.querySelectorAll('.athlete-steps .athlete-step').length,3);
+   assert.equal(document.querySelector('.onboarding-page form'),null);
+   await click(button('Your profile'));
+   assert.ok(document.querySelector('dialog[open] .athlete-profile-form'));
+   assert.equal(document.activeElement?.textContent,'Your profile');
+   const nameInput='.onboarding-page input[required]:not([type=number]):not([aria-label])';
+   assert.equal(document.querySelector<HTMLInputElement>(nameInput)!.value,'Signup flow athlete');
+   await input(nameInput,'Signup flow athlete edited');
+   await input('.onboarding-page input[type=number]','31');
+   await select('.onboarding-page select[required]','Prefer not to say');
+   await click(Array.from(document.querySelectorAll('label')).find(el=>el.textContent?.includes('Show my age range to brands'))!);
+   await click(button('Trail running'));await input('[aria-label="Setup country"]','Spain');
+   await act(async()=>{document.querySelector('dialog')!.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));await new Promise(r=>setTimeout(r,80));});
+   assert.equal(document.querySelector('.onboarding-page form'),null);
+   assert.equal(document.activeElement,button('Your profile'));
+   assert.equal((await api('/auth/me')).user.athleteDetails.age,31);
+   await click(button('Your profile'));
+   await submitSetup();await click(button('Save & exit'));await waitFor('.home-next-step');
    assert.match(document.querySelector('.banner-index')!.textContent!,/Pending evaluation/);assert.equal(document.querySelector('.banner-index svg'),null);
-   await click(document.querySelector<HTMLAnchorElement>('.home-next-step a[href="/onboarding"]')!);await waitFor('.onboarding-page');assert.match(document.querySelector('.onboarding-page h2')!.textContent!,/Partnership preferences/);
-   assert.equal(button('Vegan').getAttribute('aria-pressed'),'true');await submitSetup();await submitSetup();await waitFor('.index-introduction');assert.match(document.querySelector('.index-introduction')!.textContent!,/TPI.*Training.*API.*Competition.*SPI.*Social/);assert.match(document.querySelector('.index-state')!.textContent!,/Pending evaluation/);
+   await click(document.querySelector<HTMLAnchorElement>('.home-next-step a[href="/onboarding"]')!);await waitFor('.onboarding-page');
+   assert.equal(document.querySelector('.onboarding-page form'),null);
+   await click(button('Partnership preferences'));
+   assert.match(document.querySelector('dialog h2')!.textContent!,/Partnership preferences/);
+   const ambassador=button('Brand Ambassador');
+   await click(document.querySelector<HTMLElement>('.athlete-collaboration-guide summary')!);
+   assert.equal(document.querySelectorAll('.athlete-collaboration-guide[open] dt').length,6);
+   assert.equal(ambassador.getAttribute('aria-pressed'),'false');
+   await click(button('Back'));
+   assert.equal(document.querySelector<HTMLInputElement>('.onboarding-page input[type=number]')!.value,'31');
+   await submitSetup();await click(button('Skip preferences'));await waitFor('.athlete-social-accounts > button');
+   assert.equal(document.querySelector('dialog .athlete-step-body fieldset > section')!.getAttribute('aria-labelledby'),'athlete-review-tags-title');
+   assert.equal(document.querySelectorAll('.athlete-social-accounts > button').length,1);
+   assert.equal(document.querySelector('input[value*="instagram.com"]'),null);
+   await click(button('Connect Instagram'));await waitFor('[role="dialog"]');
+   assert.match(document.querySelector('[role="dialog"]')!.textContent!,/limited sample/);
+   assert.equal((await api('/instagram')).stage,'idle');
+   await click(button('Use a profile link instead'));
+   await input('[role="dialog"] input[type="url"]','https://www.instagram.com/example.athlete/');
+   await click(button('Done'));
+   assert.equal(document.querySelector('[role="dialog"]'),null);
+   assert.ok(document.querySelector('.story-layout a[href="https://www.instagram.com/example.athlete/"]'));
+   await click(button('Connect Instagram'));
+   await click(button('Continue to Instagram'));await waitFor('[role="dialog"][aria-label="Instagram import"]');
+   await click(button('Continue in VTX'));assert.equal(document.querySelector('[role="dialog"]'),null);
+   assert.ok(document.querySelector('dialog[open]'));
+   await waitFor('[aria-label="Suggested tags"] .chip',300);
+   assert.match(document.querySelector('.story-name')!.textContent!,/25–34/);
+   const strength=(scope:string)=>Array.from(document.querySelectorAll<HTMLButtonElement>(scope+' .chip')).find(chip=>chip.textContent?.trim()==='Strength training')!;
+   const suggested='[aria-label="Suggested tags"]',catalog='[aria-label="Tag catalog"]';
+   assert.equal(document.querySelectorAll('.athlete-social-accounts > button').length,1);
+   assert.doesNotMatch(document.querySelector(suggested)!.textContent!,/synthetic training log/i);
+   await click(strength(suggested));
+   assert.equal(strength(catalog).getAttribute('aria-pressed'),'true');
+   assert.match(document.querySelector('.story-tags')!.textContent!,/Strength training/);
+   await click(strength(catalog));
+   assert.equal(strength(suggested).getAttribute('aria-pressed'),'false');
+   assert.doesNotMatch(document.querySelector('.story-tags')?.textContent||'',/Strength training/);
+   await click(button('Vegan'));await submitSetup();await waitFor('.index-state');
+   assert.match(document.querySelector('.index-state')!.textContent!,/Pending evaluation/);
    await click(Array.from(document.querySelectorAll<HTMLAnchorElement>('a')).find(a=>a.textContent==='Go to Home')!);await waitFor('.home-greeting');
    const fresh=(await api('/auth/me')).user;assert.equal(fresh.onboarding.complete,true);assert.equal(fresh.index,undefined);assert.deepEqual(fresh.profile.tags,['Vegan']);
    await click(document.querySelector<HTMLAnchorElement>('nav a[href="/profile"]')!);await waitFor('.profile-page');await click(button('Edit profile'));await click(button('Adventure'));

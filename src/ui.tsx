@@ -36,11 +36,17 @@ export function Modal({title,children,onClose,wide=false}:{title:string;children
  </div>;
 }
 export function Field({label,children,hint}:{label:string;children:ReactNode;hint?:string}){return <label className="field"><span>{label}</span>{children}{hint&&<small>{hint}</small>}</label>;}
-export function Chips({options,selected,onChange}:{options:string[];selected:string[];onChange:(s:string[])=>void}){return <div className="chips">{options.map(v=><button type="button" aria-pressed={selected.includes(v)} key={v} className={'chip '+(selected.includes(v)?'selected':'')} onClick={()=>onChange(selected.includes(v)?selected.filter(s=>s!==v):[...selected,v])}>{selected.includes(v)&&<Check size={14}/>} {v}</button>)}</div>;}
-export function ActionForm({onSubmit,children,label='Save changes',className='',secondary}:{onSubmit:()=>Promise<unknown>;children:ReactNode;label?:string;className?:string;secondary?:ReactNode}){
+export function Chips({options,selected,onChange,label=(value)=>value,maxSelected=Infinity}:{options:readonly string[];selected:readonly string[];onChange:(s:string[])=>void;label?:(value:string)=>string;maxSelected?:number}){
+ return <div className="chips">{options.map(value=>{
+  const active=selected.includes(value);
+  return <button type="button" aria-pressed={active} disabled={!active&&selected.length>=maxSelected} key={value} className={'chip '+(active?'selected':'')}
+   onClick={()=>onChange(active?selected.filter(item=>item!==value):[...selected,value])}>{active&&<Check size={14}/>} {label(value)}</button>;
+ })}</div>;
+}
+export function ActionForm({onSubmit,children,label='Save changes',className='',secondary,disabled=false}:{onSubmit:()=>Promise<unknown>;children:ReactNode;label?:string;className?:string;secondary?:ReactNode;disabled?:boolean}){
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  async function submit(e:FormEvent){e.preventDefault();setBusy(true);setError('');try{await onSubmit();}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
- return <form className={'form '+className} onSubmit={submit} onInvalidCapture={e=>{let parent=(e.target as HTMLElement).parentElement;while(parent){if(parent instanceof HTMLDetailsElement)parent.open=true;parent=parent.parentElement;}}}><fieldset disabled={busy}>{children}<ErrorBox error={error}/><div className="form-actions">{secondary}<button className="button primary" type="submit">{busy?<><LoaderCircle className="spin" size={16}/> Saving…</>:label}</button></div></fieldset></form>;
+ return <form className={'form '+className} onSubmit={submit} onInvalidCapture={e=>{let parent=(e.target as HTMLElement).parentElement;while(parent){if(parent instanceof HTMLDetailsElement)parent.open=true;parent=parent.parentElement;}}}><fieldset disabled={busy||disabled}>{children}<ErrorBox error={error}/><div className="form-actions">{secondary}<button className="button primary" type="submit">{busy?<><LoaderCircle className="spin" size={16}/> Saving…</>:label}</button></div></fieldset></form>;
 }
 export function Fold({title,children,open=false}:{title:ReactNode;children:ReactNode;open?:boolean}){return <details className="fold" open={open||undefined}><summary>{title}<ChevronDown size={18}/></summary><div className="fold-content">{children}</div></details>;}
 export function FilterBar({search,children,count=0,onReset}:{search:ReactNode;children:ReactNode;count?:number;onReset:()=>void}){return <div className="simple-toolbar">{search}<details className="filter-drawer"><summary>Filters{count>0&&<span className="filter-count">{count}</span>}<ChevronDown size={16}/></summary><div className="filter-options">{children}{count>0&&<button className="text-link" onClick={onReset}>Clear filters</button>}</div></details></div>;}

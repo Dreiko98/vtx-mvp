@@ -18,7 +18,7 @@ export function Dashboard(){
   .sort((a,b)=>a.due.localeCompare(b.due));
  const next=tasks.find(t=>brand?t.status==="submitted":["pending","changes_requested"].includes(t.status));
  const unread=applications.reduce((n,a)=>n+a.unread,0);
- const recommendations=[...offers].filter(o=>o.status==='published'&&o.deadline>=new Date().toISOString().slice(0,10)&&!o.myApplicationId)
+ const recommendations=[...offers].filter(o=>o.status==='published'&&o.deadline>=new Date().toISOString().slice(0,10)&&!o.myApplicationId&&(!user.athleteDetails?.paidOnly||o.compensation.some(value=>value==='Fixed Pay'||value==='Commission')))
   .sort((a,b)=>compareOfferFit(a.match,b.match)).slice(0,3);
  const conversations=applications.filter(a=>a.last_message).slice(0,3);
  const taskCount=awaiting.length+tasks.length;

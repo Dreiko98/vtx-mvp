@@ -35,12 +35,14 @@ test('shared workflows, server authorization and persistence', async t=>{
   const foreign=await fetch(base+'/api/auth/logout',{method:'POST',headers:{origin:'https://untrusted.test',cookie:c.cookie,'x-csrf-token':c.csrf}});assert.equal(foreign.status,403);
  });
  await t.test('brand publishes; athlete applies; brand reviews; athlete sees status',async()=>{
-  const d={title:'Integration test trail team',description:'A real persisted test offer.',sport:'Trail running',region:'Spain',values:['Community'],type:'Ambassador',budget:2200,deadline:'2027-08-01',startDate:'2027-08-02',endDate:'2027-12-31',deliverables:'Two posts and a season report',status:'draft'};
+  const d={title:'Integration test trail team',description:'A real persisted test offer.',sport:'Trail running',region:'Spain',values:['Community'],type:'Ambassador',compensation:['Product Included','Commission'],budget:2200,deadline:'2027-08-01',startDate:'2027-08-02',endDate:'2027-12-31',deliverables:'Two posts and a season report',status:'draft'};
   oid=(await req('vertice','/api/offers','POST',d,201)).body.id;
   assert.equal((await req('lucia','/api/offers')).body.some((o:any)=>o.id===oid),false);
+  assert.deepEqual((await req('vertice','/api/offers')).body.find((o:any)=>o.id===oid).compensation,d.compensation);
   await req('aqualis',`/api/offers/${oid}`,'PUT',{...d,status:'published'},404);
-  await req('vertice',`/api/offers/${oid}`,'PUT',{...d,status:'published'});
+  await req('vertice',`/api/offers/${oid}`,'PUT',{...d,status:'published',compensation:['Product Included','Covered Expenses']});
   const published=(await req('lucia','/api/offers')).body.find((o:any)=>o.id===oid);assert.equal(published.match.score,100);
+  assert.deepEqual(published.compensation,['Product Included','Covered Expenses']);
   aid=(await req('lucia',`/api/offers/${oid}/apply`,'POST',{motivation:'My community and race calendar fit this programme.'},201)).body.id;
   await req('lucia',`/api/offers/${oid}/apply`,'POST',{motivation:'Duplicate'},409);
   await req('vertice',`/api/applications/${aid}/status`,'PATCH',{status:'reviewing',note:'We are reviewing your race calendar.'});

@@ -26,7 +26,7 @@ Seeded identities, sample conversations, reports, evidence links and payment ent
 
 ## Account creation and profile setup
 
-Use `/register?role=athlete` or `/register?role=brand`. New accounts use the existing hashed passwords, HttpOnly sessions, origin checks and CSRF protection. `/onboarding` saves a resumable profile in three steps. Photo URLs, bio, links and catalog tags are optional. Draft profiles are excluded from the public directory until setup is completed. Email verification and password recovery are not connected.
+Use `/register?role=athlete` or `/register?role=brand`. New accounts use the existing hashed passwords, HttpOnly sessions, origin checks and CSRF protection. `/onboarding` saves a resumable profile in three steps for athletes and brands. Photos, bios, links and catalog tags are optional. See [athlete onboarding and Instagram](docs/athlete-onboarding.md) for the athlete flow and test configuration. Draft profiles are excluded from the public directory until setup is completed. Email verification and password recovery are not connected.
 
 Migration `006_onboarding.sql` preserves existing users as completed profiles. Back up SQLite before applying it to an existing installation. New account data is real persisted application data, but new athletes remain Pending evaluation: numeric VTX Index examples are restricted to the three explicit demo identities. The Home gauge animates once per login session and respects reduced motion. The existing Offer Fit rules remain separate.
 
