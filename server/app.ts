@@ -4,6 +4,8 @@ import multer from 'multer';
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { all, hashToken, id, one, run, transaction, verifyPassword, passwordHash, type DB } from './db.ts';
+import {canSubmitDeliverable} from '../src/delivery.ts';
+import {evidenceFile,evidenceLimits} from './delivery-files.ts';
 import {demoIndex} from './demo-index.ts';
 import { offerFit, date, offerSchema, profileSchema, profileDraftSchema, emptyProfile, url } from '../src/domain.ts';
 
@@ -16,7 +18,8 @@ const short=z.string().trim().min(1).max(300);
 const long=z.string().trim().min(1).max(6000);
 const money=z.number().min(0).max(1e8);
 const collaborationSchema=z.object({startDate:date,endDate:date,terms:long,reviewDate:date.nullable().default(null),amount:money.nullable().default(null)}).refine(v=>v.startDate<=v.endDate,'End date must follow start date').refine(v=>!v.reviewDate||v.reviewDate>=v.startDate,'Review must not precede the start');
-const taskSchema=z.object({title:short,description:long,due:date,status:z.enum(['pending','submitted','changes_requested','approved']).default('pending'),evidenceUrl:url.default(''),note:z.string().trim().max(2000).default('')}).refine(v=>!['submitted','approved'].includes(v.status)||!!v.evidenceUrl,'Add evidence before marking a deliverable completed or submitted');
+const taskSchema=z.object({title:short,description:long,due:date,status:z.enum(['pending','submitted','changes_requested','approved']).default('pending'),evidenceUrl:url.default(''),note:z.string().trim().max(2000).default('')});
+const evidenceRequired=(status:string)=>status==='submitted'||status==='approved';
 
 export function createApp(db:DB,options:{origin?:string;secureCookie?:boolean}={}){
  const person=(row:Record<string,any>)=>({id:row.id,name:row.name,role:row.role,profile:{tags:[],photoUrl:'',...json(row.profile)},index:row.role==='athlete'?demoIndex(db,row.id):undefined});
@@ -193,11 +196,17 @@ export function createApp(db:DB,options:{origin?:string;secureCookie?:boolean}={
    event(a.id,req.user.id,'accepted','The brand opened collaboration tracking. Signing takes place outside VTX.');
   });res.status(201).json({id:sid});
  });
+ function submissions(deliverableId:string){
+  return all(db,`SELECT ds.id,ds.created_at,ds.evidence_url,ds.filename,ds.note,ds.review_status,ds.review_note,ds.reviewed_at,
+   author.name AS author_name,reviewer.name AS reviewer_name
+   FROM deliverable_submissions ds JOIN users author ON author.id=ds.author_id LEFT JOIN users reviewer ON reviewer.id=ds.reviewer_id
+   WHERE deliverable_id=? ORDER BY ds.rowid DESC`,deliverableId);
+ }
  function visibleCollaboration(req:AuthRequest,sid:string){
   const s=sponsorship(req,sid),brand=req.user.role==='brand';
   const {terms,value,paid,payment_note,review_date,...shared}=s;
   return {...shared,...(brand?{terms,value,paid,payment_note,review_date}:{}),
-   deliverables:all(db,'SELECT * FROM deliverables WHERE sponsorship_id=? ORDER BY due,rowid',sid),
+   deliverables:all(db,'SELECT * FROM deliverables WHERE sponsorship_id=? ORDER BY due,rowid',sid).map(d=>({...d,submissions:submissions(d.id)})),
    contracts:brand?all(db,'SELECT id,filename,note,created_at,uploaded_by FROM contracts WHERE sponsorship_id=? ORDER BY created_at DESC',sid):[],
    results:brand?all(db,'SELECT r.*,u.name AS author_name FROM results r JOIN users u ON u.id=r.author_id WHERE sponsorship_id=? ORDER BY date DESC',sid):[]};
  }
@@ -220,15 +229,84 @@ export function createApp(db:DB,options:{origin?:string;secureCookie?:boolean}={
  route('post','/api/sponsorships/:id/deliverables',(req,res)=>{
   const s=sponsorship(req,String(req.params.id));role(req,'brand');check(s.status==='active',409,'This collaboration is completed.');const d=taskSchema.parse(req.body);
   check(d.due>=s.start_date&&d.due<=s.end_date,422,'The deadline must be within the collaboration period.');const did=id();
+  check(!evidenceRequired(d.status)||d.evidenceUrl,422,'Add evidence before marking a deliverable completed or submitted.');
   run(db,'INSERT INTO deliverables(id,sponsorship_id,title,description,due,status,evidence_url,note) VALUES (?,?,?,?,?,?,?,?)',did,s.id,d.title,d.description,d.due,d.status,d.evidenceUrl,d.note);res.status(201).json({id:did});
  });
+ function delivery(req:AuthRequest){
+  const d=one(db,'SELECT * FROM deliverables WHERE id=?',String(req.params.id));
+  check(d,404,'Deliverable not found.');
+  return {d,s:sponsorship(req,d.sponsorship_id)};
+ }
  route('get','/api/deliverables/:id',(req,res)=>{
-  const d=one(db,'SELECT * FROM deliverables WHERE id=?',String(req.params.id));check(d,404,'Deliverable not found.');sponsorship(req,d.sponsorship_id);res.json(d);
+  const {d}=delivery(req);
+  res.json({...d,submissions:submissions(d.id)});
  });
  route('patch','/api/deliverables/:id',(req,res)=>{
-  const d=one(db,'SELECT * FROM deliverables WHERE id=?',String(req.params.id));check(d,404,'Deliverable not found.');const s=sponsorship(req,d.sponsorship_id);role(req,'brand');check(s.status==='active',409,'This collaboration is completed.');
-  const data=taskSchema.parse(req.body);check(data.due>=s.start_date&&data.due<=s.end_date,422,'The deadline must be within the collaboration period.');
-  run(db,'UPDATE deliverables SET title=?,description=?,due=?,status=?,evidence_url=?,note=?,updated_at=? WHERE id=?',data.title,data.description,data.due,data.status,data.evidenceUrl,data.note,new Date().toISOString(),d.id);res.json({ok:true});
+  role(req,'brand');
+  const data=taskSchema.parse(req.body);
+  transaction(db,()=>{
+   const {d,s}=delivery(req);
+   check(s.status==='active',409,'This collaboration is completed.');
+   check(data.due>=s.start_date&&data.due<=s.end_date,422,'The deadline must be within the collaboration period.');
+   const hasSubmission=one(db,'SELECT id FROM deliverable_submissions WHERE deliverable_id=? LIMIT 1',d.id);
+   if(hasSubmission){
+    check(data.status===d.status,409,'Refresh before editing, or use the submission review to change the status.');
+    run(db,'UPDATE deliverables SET title=?,description=?,due=?,note=?,updated_at=? WHERE id=?',data.title,data.description,data.due,data.note,new Date().toISOString(),d.id);
+    return;
+   }
+   check(!evidenceRequired(data.status)||data.evidenceUrl,422,'Add evidence before marking a deliverable completed or submitted.');
+   run(db,'UPDATE deliverables SET title=?,description=?,due=?,status=?,evidence_url=?,note=?,updated_at=? WHERE id=?',data.title,data.description,data.due,data.status,data.evidenceUrl,data.note,new Date().toISOString(),d.id);
+  });
+  res.json({ok:true});
+ });
+ const uploadEvidence=multer({storage:multer.memoryStorage(),limits:evidenceLimits}).single('file');
+ app.post('/api/deliverables/:id/submissions',(request,res,next)=>{
+  const req=request as unknown as AuthRequest;
+  role(req,'athlete');
+  const initial=delivery(req);
+  check(initial.s.status==='active'&&canSubmitDeliverable(initial.d.status),409,'This deliverable is no longer accepting submissions. Refresh to see its current status.');
+  uploadEvidence(req,res,error=>{
+   if(error instanceof multer.MulterError)return next(new HttpError(422,error.code==='LIMIT_FILE_SIZE'?'File: Choose a file no larger than 20 MB.':'File: The upload could not be processed.'));
+   if(error)return next(new HttpError(422,'File: The upload could not be processed.'));
+   try{
+    const data=z.object({evidenceUrl:url.default(''),note:z.string().trim().max(2000).default('')}).parse(req.body??{});
+    const file=req.file,format=file?evidenceFile(file):null;
+    check(!file||format,422,'File: Choose a valid JPG, PNG, MP4 or PDF.');
+    check(Boolean(data.evidenceUrl)!==Boolean(file),422,'Evidence: Add either a link or a file.');
+    const sid=id(),now=new Date().toISOString();
+    transaction(db,()=>{
+     const {d,s}=delivery(req);
+     check(s.athlete_id===req.user.id,403,'Only the assigned athlete can submit evidence.');
+     check(s.status==='active'&&canSubmitDeliverable(d.status),409,'This deliverable is no longer accepting submissions. Refresh to see its current status.');
+     const filename=format?sid+'.'+format.ext:null;
+     run(db,'INSERT INTO deliverable_submissions(id,deliverable_id,author_id,created_at,evidence_url,filename,content_type,document,note) VALUES (?,?,?,?,?,?,?,?,?)',sid,d.id,req.user.id,now,data.evidenceUrl,filename,format?.mime??null,file?.buffer??null,data.note);
+     run(db,"UPDATE deliverables SET status='submitted',review_note='',updated_at=? WHERE id=?",now,d.id);
+    });
+    res.status(201).json({id:sid});
+   }catch(error){next(error);}
+  });
+ });
+ route('post','/api/deliverables/:id/submissions/:submissionId/review',(req,res)=>{
+  role(req,'brand');
+  const review=z.object({status:z.enum(['approved','changes_requested']),note:z.string().trim().max(2000).default('')}).parse(req.body);
+  check(review.status!=='changes_requested'||review.note,422,'Note: Explain what the athlete should change.');
+  transaction(db,()=>{
+   const {d,s}=delivery(req);
+   check(s.brand_id===req.user.id,403,'Only the managing brand can review evidence.');
+   const latest=one(db,'SELECT id,review_status FROM deliverable_submissions WHERE deliverable_id=? ORDER BY rowid DESC LIMIT 1',d.id);
+   check(s.status==='active'&&d.status==='submitted'&&latest?.id===req.params.submissionId&&latest.review_status===null,409,'This submission is no longer awaiting review. Refresh to see the latest attempt.');
+   const now=new Date().toISOString();
+   run(db,'UPDATE deliverable_submissions SET review_status=?,review_note=?,reviewer_id=?,reviewed_at=? WHERE id=?',review.status,review.note,req.user.id,now,latest.id);
+   run(db,'UPDATE deliverables SET status=?,review_note=?,updated_at=? WHERE id=?',review.status,review.note,now,d.id);
+  });
+  res.json({ok:true});
+ });
+ route('get','/api/deliverables/:id/submissions/:submissionId/download',(req,res)=>{
+  const {d}=delivery(req);
+  const file=one(db,'SELECT filename,content_type,document FROM deliverable_submissions WHERE id=? AND deliverable_id=? AND document IS NOT NULL',String(req.params.submissionId),d.id);
+  check(file,404,'Attachment not found.');
+  res.set({'Content-Type':file.content_type,'Content-Disposition':'attachment; filename="'+file.filename+'"','Content-Security-Policy':"default-src 'none'; sandbox"});
+  res.send(Buffer.from(file.document));
  });
  route('get','/api/funding-campaigns',(req,res)=>{
   role(req,'brand');res.json(all(db,"SELECT f.*,(SELECT COUNT(*) FROM campaign_interest i WHERE i.campaign_id=f.id AND i.brand_id=?) AS interested FROM funding_campaigns f WHERE f.status='active' AND f.deadline>=? ORDER BY f.deadline",req.user.id,today()));
