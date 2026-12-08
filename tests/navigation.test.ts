@@ -73,7 +73,7 @@ test('desktop and mobile interaction paths preserve orientation, mutations and p
   await t.test('visual Home handles a new athlete without partnerships or evaluation',async()=>{
    run(db,`INSERT INTO users(id,email,password_hash,role,name,profile,created_at) SELECT 'athlete-glance','glance@vtx.test',password_hash,role,'New athlete',profile,created_at FROM users WHERE id='athlete-lucia'`);
    await login('glance');await render('/home');
-   assert.match(document.querySelector('.glance-index')!.textContent!,/Pending evaluation/);
+   assert.match(document.querySelector('.home-greeting .banner-index')!.textContent!,/Pending evaluation/);
    assert.match(document.querySelector('.glance-clear')!.textContent!,/All caught up/);
    assert.equal(document.querySelector('.glance-empty')!.getAttribute('href'),'/offers?sort=fit');
    assert.equal(document.querySelector('.glance-focus a.button.primary')!.textContent,'Explore opportunities');
@@ -96,9 +96,26 @@ test('desktop and mobile interaction paths preserve orientation, mutations and p
    const tags=Array.from(document.querySelectorAll('.opportunity-detail .tags span'),el=>el.textContent);
    assert.deepEqual(tags.slice(0,3),['Brand Ambassador','Product Included','Commission']);
   });
+  for(const mobile of [false,true])await t.test(`${mobile?'mobile':'desktop'}: Discover unifies both directories and restores their separate searches`,async()=>{
+   narrow=mobile;await render('/offers?q=Home+Trail&sort=fit');
+   assert.equal(document.querySelector('main h1')!.textContent,'Discover');
+   assert.equal(document.querySelectorAll('.rail-group a[aria-label="Discover"]').length,1);
+   assert.equal(document.querySelector('.rail-group a[aria-label="Brands"]'),null);
+   assert.equal(document.querySelector('.discover-tabs [aria-current="page"]')!.textContent,'Opportunities');
+   await click(document.querySelector<HTMLAnchorElement>('.discover-tabs a[href^="/discover"]')!);
+   await input('[aria-label="Search profiles"]','Vert');
+   assert.equal(document.querySelector('.discover-tabs [aria-current="page"]')!.textContent,'Brands');
+   assert.ok(document.querySelector('.rail-group a[aria-label="Discover"].active'));
+   if(mobile)assert.equal(document.querySelector('.athlete-tabs a.is-current')!.textContent,'Discover');
+   await click(document.querySelector<HTMLAnchorElement>('.discover-tabs a[href^="/offers"]')!);
+   assert.equal(document.querySelector<HTMLInputElement>('[aria-label="Search opportunities"]')!.value,'Home Trail');
+   assert.equal(new URLSearchParams(location.split('?')[1]).get('sort'),'fit');
+   await click(document.querySelector<HTMLAnchorElement>('.discover-tabs a[href^="/discover"]')!);
+   assert.equal(document.querySelector<HTMLInputElement>('[aria-label="Search profiles"]')!.value,'Vert');
+  });
   await t.test('mobile Home to Best match cards, concrete fit reasons, filters back and Apply',async()=>{
    narrow=true;await render('/home');
-   assert.deepEqual(Array.from(document.querySelectorAll('nav a')).slice(0,5).map(a=>a.textContent),['Home','Profile','Opportunities','Applications','Sponsorships']);
+   assert.deepEqual(Array.from(document.querySelectorAll('nav a')).slice(0,5).map(a=>a.textContent),['Home','Profile','Discover','Applications','Sponsorships']);
    const explore=document.querySelector<HTMLAnchorElement>('.glance-opportunities header a[href="/offers?sort=fit"]')!;assert.equal(explore.textContent?.trim(),'Explore opportunities');await click(explore);assert.equal(location,'/offers?sort=fit');
    await input('[aria-label="Search opportunities"]','Home Trail');
    await select('[aria-label="Sport"]','Trail running');

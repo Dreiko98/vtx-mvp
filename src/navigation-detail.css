@@ -174,4 +174,9 @@ summary.directory-fit-summary { cursor: pointer; }
 
 .split-toolbar .sponsorship-status { white-space: nowrap; flex-shrink: 0; font-size: .9rem; }
 .open-call-states { display: flex; flex-wrap: wrap; gap: 8px; margin-block-end: 14px; }
+.discover-tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin:0 0 16px}
+.discover-tabs>a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 20px;color:var(--muted);font-size:.9rem;font-weight:600;border-bottom:3px solid transparent;margin-bottom:-1px}
+.discover-tabs>a[aria-current="page"]{color:var(--red);border-bottom-color:var(--red)}
+.discover-tabs>a:hover{background:var(--interaction);color:var(--ink)}
+@media(max-width:760px){.discover-tabs>a{flex:1;padding:12px 10px}.mobile-detail-page .discover-tabs{display:none}}
 .offer-field-error { color: var(--red); }

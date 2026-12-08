@@ -23,7 +23,7 @@ function RoleChoice(){
   <h1 className="sr-only">Choose your account type</h1>
   {(['athlete','brand'] as const).map(role=><Link className={`gate-panel gate-${role}`} to={`/login?role=${role}`} key={role} aria-label={`Continue as ${role==='athlete'?'an athlete':'a brand'}`}>
    <RolePhotos role={role}/><div className="entry-veil"/>
-   <div className="gate-panel-content"><span className="gate-role-label">{role==='athlete'?'I’m an athlete':'I’m a brand'}</span><div className="gate-title-row"><h2>{role==='athlete'?'Athlete':'Brand'}</h2><span className="gate-enter" aria-hidden="true">Enter</span></div><p>{role==='athlete'?'Find brands and manage your sponsorships.':'Post offers and find athletes for your brand.'}</p></div>
+   <div className="gate-panel-content"><span className="gate-role-label">{role==='athlete'?'I’m an athlete':'I’m a brand'}</span><div className="gate-title-row"><h2>{role==='athlete'?'Athlete':'Brand'}</h2></div><p>{role==='athlete'?'Find brands and manage your sponsorships.':'Post offers and find athletes for your brand.'}</p></div>
   </Link>)}
 
  </main>;

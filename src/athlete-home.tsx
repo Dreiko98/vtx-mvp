@@ -23,14 +23,12 @@ export function AthleteHome(){
  const recommendations=[...offers].filter(offer=>isActiveOffer(offer)&&!offer.myApplicationId&&
   (!user.athleteDetails?.paidOnly||offer.compensation.some(kind=>kind==='Fixed Pay'||kind==='Commission')))
   .sort((a,b)=>compareOfferFit(a.match,b.match)).slice(0,2);
- const date=new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short'}).format(new Date());
+ const date=new Intl.DateTimeFormat('en-GB',{dateStyle:'full'}).format(new Date());
  return <div className="page athlete-home">
-  <header className="home-greeting glance-greeting">
-   <div><time>{date}</time><h1>Hi, {user.name.split(' ')[0]}</h1></div>
-   <Link className="glance-profile" to="/profile" aria-label="View your profile">
-    {user.profile.photoUrl?<img src={user.profile.photoUrl} alt="" referrerPolicy="no-referrer"/>:<Monogram name={user.name} round/>}<ArrowUpRight size={17} aria-hidden="true"/>
-   </Link>
-  </header>
+  <section className="home-greeting">
+   <div><time className="home-date">{date}</time><h1>Today</h1><p className="home-welcome">Hi, {user.name.split(' ')[0]}</p></div>
+   <IndexGauge userId={user.id} evaluation={user.index}/>
+  </section>
 
   <div className="glance-top">
    <section className="glance-focus home-next-step" aria-label="Your next step">
@@ -46,7 +44,6 @@ export function AthleteHome(){
      </div>
     </div>
    </section>
-   <div className="glance-index"><IndexGauge userId={user.id} evaluation={user.index}/><Link to="/profile" aria-label="View VTX Index in your profile"><ArrowUpRight size={18}/></Link></div>
   </div>
 
   <nav className="glance-stats" aria-label="Workspace summary">

@@ -11,6 +11,7 @@ import {ProfilePanel} from './profile-panel';
 import {filterAthleteMetrics} from './athlete-discovery';
 import {MasterDetail,useDetailSelection} from './master-detail';
 import {applicationPath} from './routes';
+import {DiscoverTabs} from './discover-tabs';
 
 export {Dashboard} from './dashboard';
 
@@ -43,7 +44,7 @@ export function Discover(){
  const selection=useDetailSelection(list,'person'),selected=selection.selected;
  async function save(p:Person){try{await api(`/people/${p.id}/save`,'POST',{saved:!p.saved});await refresh();notify(p.saved?'Removed from saved profiles.':'Profile saved.');}catch(e){setError((e as Error).message);}}
  function view(p:Person){selection.select(p.id);void api(`/people/${p.id}/view`,'POST',{}).catch(e=>setError(e.message));}
- return <div className={'page split-page '+(selection.detailOpen?'mobile-detail-page':'')}><div className="split-page-heading"><Header title={brand?'Athletes':'Brands'}/>
+ return <div className={'page split-page '+(selection.detailOpen?'mobile-detail-page':'')}><div className="split-page-heading"><Header title={brand?'Athletes':'Discover'}/>{!brand&&<DiscoverTabs active="brands"/>}
   {brand&&<div className="matching-context">
    <div aria-live="polite"><strong>{offer?'Matching for '+offer.title:'Select an offer to compare fit'}</strong><p className="caption">Sorted by {sortLabel}</p></div>
    <label className="inline-select">Reference offer<select aria-label="Reference offer" value={offer?.id??''} onChange={event=>changeOffer(event.target.value)}>
@@ -179,7 +180,8 @@ export function Offers(){
  const actions=o&&<div className="offer-primary-action">{brand&&<strong>Apply by {day(o.deadline)}</strong>}<div className="detail-actions">{brand?<><button className="button" onClick={()=>setEditing({offer:o})}>{o.status==='draft'?'Edit draft':'Edit opportunity'}</button><button className="button" onClick={()=>setEditing({offer:o,view:'preview'})}>Preview as an athlete</button>{o.status!=='draft'&&<Link className="button primary" to={'/applications?offer='+encodeURIComponent(o.id)}>Review applications</Link>}</>:o.myApplicationId?<Link className="button primary" to={applicationPath(o.myApplicationId)}>View application</Link>:<button className="button primary" disabled={!isActiveOffer(o)} onClick={()=>{setApplying(o);setMotivation('');}}>Apply</button>}</div></div>;
  return <div className={'page split-page '+(brand?'':'athlete-opportunities ')+(selection.detailOpen?'mobile-detail-page':'')}>
   <div className="split-page-heading">
-   <Header title={brand?'Open Calls':'Opportunities'} action={brand&&<button className="button primary" onClick={()=>setEditing({})}><Plus size={17}/> New opportunity</button>}/>
+   <Header title={brand?'Open Calls':'Discover'} action={brand&&<button className="button primary" onClick={()=>setEditing({})}><Plus size={17}/> New opportunity</button>}/>
+   {!brand&&<DiscoverTabs active="opportunities"/>}
    {brand&&<div className="open-call-states" role="group" aria-label="Opportunity visibility">{Object.entries(offerStateLabels).map(([state,label])=><button type="button" className={'button '+(filter===state?'selected':'')} key={state} aria-pressed={filter===state} onClick={()=>update('status',state)}>{filter===state&&<Check size={16} aria-hidden="true"/>}{label}</button>)}</div>}
   </div>
   <div className="split-toolbar">
