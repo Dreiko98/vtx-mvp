@@ -15,7 +15,6 @@
 .glance-top{margin-bottom:18px}
 .athlete-home .glance-focus.home-next-step{width:100%;max-width:none;margin-top:0}
 .glance-focus{position:relative;isolation:isolate;overflow:hidden;border-radius:20px;min-height:160px;display:flex;align-items:center;background:#28171b;color:#fff}
-.glance-focus:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#2c1018f5,#43171bdc 52%,#29141b65),url('/assets/profile-cover.jpg') center 53%/cover}
 .glance-focus-content{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:28px;align-items:center;padding:24px 28px;width:100%;max-width:none}
 .glance-focus-content>.glance-kicker,.glance-focus-content>h2,.glance-focus-content>p{grid-column:1}
 .glance-kicker{display:inline-flex;align-items:center;gap:9px;font-size:.73rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#f2b8b2}
@@ -70,7 +69,7 @@
 .glance-offer h3{font-size:1rem;margin:6px 0 10px;line-height:1.35;font-weight:650}
 .glance-offer .offer-fit-label{margin-top:16px;font-size:.7rem;align-items:flex-start;gap:5px}
 .glance-no-offers{display:flex;align-items:center;gap:10px;min-height:60px;font-size:.9rem;color:var(--red)}
-.glance-stats>a:hover,.glance-partner:hover,.glance-task:hover,.glance-offer:hover{border-color:var(--red)}
+.glance-stats>a:hover,.glance-partner:hover,.glance-offer:hover{border-color:var(--red)}
 @media(max-width:1000px){.glance-focus-content{padding:26px;max-width:100%}.glance-bottom{grid-template-columns:1fr}.glance-stats>a{padding:18px}.glance-offer{padding:18px}}
 @media(max-width:540px){
  .product-shell .athlete-home{padding-top:18px}
